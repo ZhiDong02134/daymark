@@ -13,6 +13,7 @@ const ctx=vm.createContext({TextEncoder,URL,URLSearchParams});
 const api=vm.runInContext(input.core+"\n({validateTrip,parseTrip,localDate,chooseDay,getRoute,timeline,nextStop,summary,asTime,mapLink})",ctx);
 const clone=()=>JSON.parse(JSON.stringify(input.sample));
 const sample=api.parseTrip(JSON.stringify(input.sample));
+const nyc=api.parseTrip(index.match(/const defaultTrip=(\{[\s\S]*?\});\nconst storeKey/)[1]);
 const april=Date.parse("2027-04-10T09:10Z");
 check("before, inside and after a trip choose sensible calendar days",()=>{
  assert.equal(api.chooseDay(sample,Date.parse("2027-03-20T00:00Z")).id,"south-bank");
@@ -24,6 +25,23 @@ check("day deep link accepts known IDs and safely handles unknown IDs",()=>{
  assert.equal(api.getRoute(new URLSearchParams("tab=days&day=fly-home"),sample,april).dayId,"fly-home");
  assert.equal(api.getRoute(new URLSearchParams("tab=bad&day=bad"),sample,april).dayId,null);
  assert.equal(api.getRoute(new URLSearchParams("tab=bad&day=bad"),sample,april).tab,"today");
+});
+check("NYC starts on Christmas Day in New York time and advances to the next local date",()=>{
+ assert.deepEqual(Array.from(nyc.days,day=>day.date),["2026-12-25","2026-12-26","2026-12-27"]);
+ assert.equal(api.chooseDay(nyc,Date.parse("2026-12-25T03:00Z")).id,"christmas-midtown");
+ assert.equal(api.chooseDay(nyc,Date.parse("2026-12-26T04:59Z")).id,"christmas-midtown");
+ assert.equal(api.chooseDay(nyc,Date.parse("2026-12-26T05:00Z")).id,"met-and-central-park");
+ assert.equal(api.getRoute(new URLSearchParams("tab=days&day=harbor-and-dumbo"),nyc,Date.parse("2026-12-25T15:00Z")).dayId,"harbor-and-dumbo");
+ for(const day of nyc.days) {
+   assert.ok(day.links.length>0);
+   let previousEnd=0;
+   for(const stop of api.timeline(day,false)) {
+     assert.ok(stop.source);
+     assert.equal(api.localDate(Date.parse(stop.start),day.zone),day.date);
+     assert.ok(Date.parse(stop.start)>=previousEnd);
+     previousEnd=Date.parse(stop.end);
+   }
+ }
 });
 check("DST gaps are rejected and both instances of repeated wall time are accepted",()=>{
  const v=clone();
@@ -65,6 +83,20 @@ check("fallback swaps in an untimed stop without mutating source or preserving o
  assert.equal(api.timeline(day,false).find(x=>x.id==="gallery").title,"National Gallery");
  assert.equal(api.summary(day,api.timeline(day,false),april).stop.id,"gallery");
 });
+check("timed fallbacks stay in schedule order and research links require HTTPS",()=>{
+ const day=nyc.days[0];
+ const stops=api.timeline(day,true);
+ assert.equal(stops[2].title,"Indoor Christmas lunch at Bar Rocco");
+ assert.equal(stops[2].start,day.fallback.start);
+ assert.equal(stops[2].alternate,true);
+ assert.equal(api.timeline(day,false)[2].title,"Bryant Park Holiday Shops");
+ const invalid=JSON.parse(JSON.stringify(nyc));
+ invalid.days[0].links[0].url="javascript:alert(1)";
+ assert.throws(()=>api.validateTrip(invalid),/HTTPS/);
+ invalid.days[0].links=undefined;
+ invalid.days[0].fallback.end="2026-12-25T11:00-05:00";
+ assert.throws(()=>api.validateTrip(invalid),/after the start/);
+});
 check("map links encode non-ASCII addresses and map-provider overrides survive import",()=>{
  const address="St Martin’s Place & London";
  const url=new URL(api.mapLink({address}));
@@ -75,7 +107,7 @@ check("map links encode non-ASCII addresses and map-provider overrides survive i
 function worker(missing="") {
  const events=new Map();
  const cache=new Map();
- const state={claimed:false,offline:false,fetches:0};
+ const state={claimed:false,skippedWaiting:false,offline:false,fetches:0,deleted:[]};
  const root="https://example.test/daymark/";
  const assets={"index.html":input.index,"manifest.webmanifest":input.manifest,"icon-192.png":"icon192","icon-512.png":"icon512"};
  const fetch=async req=>{
@@ -89,8 +121,8 @@ function worker(missing="") {
  const caches={open:async()=>({
    async addAll(reqs){const responses=await Promise.all(reqs.map(fetch));reqs.forEach((r,i)=>cache.set(r.url,responses[i]));},
    async match(req){return cache.get(req.url ?? req.href)?.clone();}
- }),keys:async()=>["daymark-pwa:/daymark/:v1","daymark-pwa:/daymark/:old","other"],delete:async n=>{state.deleted=n;}};
- const self={registration:{scope:root},clients:{claim:async()=>{state.claimed=true;}},addEventListener:(name,cb)=>events.set(name,cb)};
+ }),keys:async()=>["daymark-pwa:/daymark/:v2","daymark-pwa:/daymark/:v1","other"],delete:async name=>{state.deleted.push(name);}};
+ const self={registration:{scope:root},clients:{claim:async()=>{state.claimed=true;}},skipWaiting:async()=>{state.skippedWaiting=true;},addEventListener:(name,cb)=>events.set(name,cb)};
  vm.runInNewContext(input.worker,{self,caches,URL,Request,fetch});
  async function fire(type,options={}){
    const promises=[];
@@ -105,14 +137,16 @@ function worker(missing="") {
 check("service worker installs atomically and restores a query deep link without network",async()=>{
  const bad=worker("icon-192.png");
  await assert.rejects(bad.fire("install"),/missing/);
+ assert.equal(bad.state.skippedWaiting,false);
  const w=worker();
  await w.fire("install");
+ assert.ok(w.state.skippedWaiting);
  await w.fire("activate");
  assert.ok(w.state.claimed);
- assert.equal(w.state.deleted,"daymark-pwa:/daymark/:old");
+ assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v1"]);
  w.state.offline=true;
  const before=w.state.fetches;
- assert.equal(await (await w.get("?tab=days&day=fly-home")).text(),input.index);
+ assert.equal(await (await w.get("?tab=days&day=harbor-and-dumbo")).text(),input.index);
  assert.equal(await (await w.get("icon-192.png","no-cors")).text(),"icon192");
  assert.equal(w.state.fetches,before);
  assert.equal(await w.get("/other/"),undefined);

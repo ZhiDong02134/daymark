@@ -1,7 +1,7 @@
 const files=["./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
 const scope=new URL(self.registration.scope);
 const cachePrefix="daymark-pwa:"+scope.pathname+":";
-const cacheName=cachePrefix+"v1";
+const cacheName=cachePrefix+"v2";
 const shell=new URL("index.html",scope);
 const assetUrls=new Set(files.map(file=>new URL(file,scope).href));
 
@@ -9,6 +9,7 @@ self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(cacheName);
     await cache.addAll(files.map(file=>new Request(new URL(file,scope),{cache:"reload"})));
+    await self.skipWaiting();
   })());
 });
 
