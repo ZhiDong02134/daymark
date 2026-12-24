@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#122e47">
+<meta name="description" content="A personal day-by-day travel itinerary.">
+<title>Daymark itinerary</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>body{margin:0;background:#f3f6f9} @media(prefers-color-scheme:dark){body{background:#111c28}}
+* { box-sizing: border-box; }
+#daymark {
+  --dm-bg: #f3f6f9;
+  --dm-surface: #fff;
+  --dm-ink: #17293e;
+  --dm-muted: #48617a;
+  --dm-border: #cdd9e4;
+  --dm-tint: #e4f4f1;
+  --dm-accent: #075b54;
+  --dm-night: #122e47;
+  --dm-night-ink: #fff;
+  --dm-cyan: #b9efe1;
+  --dm-warm: #ffe0ae;
+  --dm-ring: #167fcc;
+  color: var(--dm-ink);
+  background: var(--dm-bg);
+  font: 400 1rem/1.55 system-ui, sans-serif;
+  color-scheme: light;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: clamp(.9rem, 4vw, 3rem);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.dm-shell [hidden] { display: none !important; }
+.dm-shell :where(h1,h2,h3,p,ol) { margin: 0; }
+.dm-shell :where(a,button,summary,textarea) { font: inherit; }
+.dm-shell :where(button,summary) { cursor: pointer; }
+.dm-shell :where(button,a,input,summary,textarea):focus-visible,
+.dm-file:focus-within { outline: .18rem solid var(--dm-ring); outline-offset: .22rem; }
+.dm-header,.dm-dialog-head,.dm-intro,.dm-actions,.dm-controls {
+  display:flex; align-items:center; justify-content:space-between; gap:.65rem;
+}
+.dm-header { padding-bottom: 1rem; border-bottom: 1px solid var(--dm-border); }
+.dm-brand { font-size: 1.1rem; font-weight: 780; letter-spacing: -.04em; display: flex; align-items: center; gap: .55rem; }
+.dm-mark { display: inline-grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: .55rem; background: var(--dm-accent); }
+.dm-mark::after { content: ""; width: .75rem; aspect-ratio: 1; border: .16rem solid white; border-radius: .16rem; transform: rotate(45deg); }
+.dm-intro { align-items: end; flex-wrap: wrap; padding-block: 1.7rem 1.15rem; }
+.dm-meta { font-size: .84rem; font-weight: 700; color: var(--dm-muted); }
+.dm-shell h1 { font: 600 clamp(2.1rem,7vw,4.6rem)/1.06 Georgia, serif; letter-spacing: -.065em; margin-top:.32rem; }
+.dm-shell h2 { font-size: clamp(1.25rem,3vw,1.65rem); line-height: 1.2; letter-spacing: -.035em; }
+.dm-shell h3 { font-size: 1.06rem; line-height: 1.35; }
+.dm-status { border: 1px solid var(--dm-border); border-radius: .55rem; padding:.35rem .6rem; font-size:.85rem; color:var(--dm-muted); }
+.dm-nav { display:flex; gap: .4rem; border-bottom: 1px solid var(--dm-border); margin-bottom: 1rem; }
+.dm-nav button { min-height: 2.75rem; background: transparent; border: 0; border-bottom: .2rem solid transparent; padding: .35rem 1.05rem; font-weight: 720; color: var(--dm-muted); }
+.dm-nav [aria-current="page"] { color: var(--dm-accent); border-bottom-color: var(--dm-accent); }
+.dm-controls { align-items:center; flex-wrap:wrap; margin-bottom: 1rem; }
+.dm-controls .dm-actions { flex: 0 1 auto; }
+.dm-button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:.42rem .75rem; line-height:1.3; border-radius:.58rem; border:1px solid transparent; font-size:.9rem; font-weight:730; text-decoration:none; }
+.dm-button:disabled { opacity: .45; cursor: default; }
+.dm-quiet { background:var(--dm-surface); color:var(--dm-ink); border-color:var(--dm-border); }
+.dm-quiet:not(:disabled):hover { background:var(--dm-tint); }
+.dm-primary { background:var(--dm-accent); color:#fff; }
+.dm-primary:hover { filter:brightness(1.15); }
+.dm-layout { display:grid; gap:1rem; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); align-items:start; }
+.dm-main-card { background:var(--dm-night); color:var(--dm-night-ink); border-radius:.9rem; padding:clamp(1.1rem,4vw,1.8rem); }
+.dm-main-card .dm-meta { color:var(--dm-cyan); }
+.dm-main-card h2 { font: 600 clamp(1.7rem,4vw,2.9rem)/1.08 Georgia,serif; margin:.35rem 0 .65rem; }
+.dm-main-card .dm-time { font-weight:700; font-variant-numeric: tabular-nums; font-size:1.04rem; }
+.dm-main-card .dm-leave { color: var(--dm-warm); font-weight: 700; margin-top:.35rem; }
+.dm-clock { color:var(--dm-cyan); font-size:.85rem; }
+.dm-main-card .dm-actions { margin-top:1rem; }
+.dm-actions { flex-wrap:wrap; justify-content:flex-start; }
+.dm-card,.dm-timeline,.dm-day-list { padding:1rem; background:var(--dm-surface); border:1px solid var(--dm-border); border-radius:.9rem; min-width:0; }
+.dm-card p + p,.dm-card h3 + p { margin-top:.4rem; }
+.dm-card .dm-actions { margin-top:.7rem; }
+.dm-active { border-color:var(--dm-accent); }
+.dm-badge { display:inline-block; border-radius:.32rem; padding:.06rem .4rem; font-size:.8rem; font-weight:700; background:var(--dm-tint); color:var(--dm-accent); white-space:normal; }
+.dm-badge-flex { background:var(--dm-bg); color:var(--dm-muted); }
+.dm-timeline { margin-top:1rem; }
+.dm-timeline ol,.dm-day-list ol { padding:0; list-style:none; }
+.dm-timeline li { display:grid; grid-template-columns:minmax(5rem,.26fr) minmax(0,1fr); gap:.65rem; padding:.85rem 0; border-bottom:1px solid var(--dm-border); }
+.dm-timeline li:last-child,.dm-day-list li:last-child { border-bottom:0; padding-bottom:0; }
+.dm-timeline .dm-time { margin-top:.12rem; color:var(--dm-muted); font-size:.88rem; font-weight:680; font-variant-numeric:tabular-nums; }
+.dm-stop-head { display:flex; align-items:baseline; gap:.4rem; flex-wrap:wrap; }
+.dm-sub { color:var(--dm-muted); font-size:.93rem; }
+.dm-timeline p,.dm-timeline details { margin-top:.25rem; }
+.dm-timeline summary { color:var(--dm-accent); font-weight:650; }
+.dm-timeline .dm-actions { margin-top:.65rem; }
+.dm-day-list li { border-bottom:1px solid var(--dm-border); padding:.4rem 0; }
+.dm-day-list button { width:100%; min-height:3rem; background:transparent; border:0; border-radius:.42rem; color:var(--dm-ink); text-align:left; padding:.45rem; }
+.dm-day-list button:hover,.dm-day-list [aria-current="date"] { background:var(--dm-tint); color:var(--dm-accent); }
+.dm-day-list .dm-meta { display:block; }
+.dm-notice { margin-top:.7rem; color:var(--dm-muted); }
+.dm-shell dialog { max-height:calc(100% - 2rem); width:min(38rem,calc(100% - 1.5rem)); overflow:auto; border:1px solid var(--dm-border); border-radius:.95rem; padding:1rem; color:var(--dm-ink); background:var(--dm-surface); }
+.dm-shell dialog::backdrop { background:rgba(11,24,40,.67); }
+.dm-dialog-head { margin-bottom:.8rem; }
+.dm-address { font-size:clamp(1.4rem,6vw,2.25rem); font-weight:750; margin-bottom:1rem !important; }
+.dm-format,.dm-file,.dm-shell textarea,#dm-file-panel .dm-actions,#dm-file-message { margin-top:.55rem; }
+.dm-file { position:relative; }
+.dm-file input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+.dm-shell textarea { display:block; width:100%; min-height:10rem; resize:vertical; padding:.6rem; border:1px solid var(--dm-border); border-radius:.4rem; font: .86rem/1.55 ui-monospace,monospace; color:var(--dm-ink); background:var(--dm-bg); }
+#dm-file-panel label[for] { display:block; margin-top:.7rem; }
+.dm-file-error { color:#8d2521; }
+@media (max-width: 45rem) {
+  .dm-layout { grid-template-columns:minmax(0,1fr); }
+  .dm-intro { padding-top:1.1rem; }
+}
+@media (max-width: 23rem) {
+  .dm-timeline li { grid-template-columns:minmax(0,1fr); gap:.15rem; }
+}
+@media (prefers-color-scheme: dark) {
+  #daymark { --dm-bg:#111c28; --dm-surface:#192a3c; --dm-ink:#eaf3fb; --dm-muted:#b4c8db; --dm-border:#446079; --dm-tint:#24463f; --dm-accent:#9ae3d2; --dm-night:#213b54; --dm-ring:#82d0ff; color-scheme:dark; }
+  .dm-primary,.dm-mark { color:#102a2c; }
+  .dm-mark::after { border-color:#102a2c; }
+  .dm-file-error { color:#ffb4ab; }
+}
+</style>
+</head>
+<body>
+<div id="daymark" class="dm-shell">
+  <header class="dm-header">
+    <div class="dm-brand"><span class="dm-mark" aria-hidden="true"></span><span>Daymark</span></div>
+    <button type="button" class="dm-button dm-quiet" data-dm="settings">Trip file</button>
+  </header>
+  <section class="dm-intro" aria-labelledby="dm-title">
+    <div><p class="dm-meta" id="dm-trip-range"></p><h1 id="dm-title"></h1></div>
+    <p class="dm-status" id="dm-offline" role="status" hidden></p>
+  </section>
+  <nav class="dm-nav" aria-label="Itinerary views">
+    <button type="button" data-dm="tab" data-value="today">Today</button>
+    <button type="button" data-dm="tab" data-value="days">Days</button>
+  </nav>
+  <div id="dm-view"></div>
+  <p id="dm-notice" class="dm-notice" role="status" hidden></p>
+  <dialog id="dm-dialog" aria-labelledby="dm-dialog-title">
+    <div class="dm-dialog-head">
+      <h2 id="dm-dialog-title" tabindex="-1"></h2>
+      <button type="button" class="dm-button dm-quiet" data-dm="close">Close</button>
+    </div>
+    <div id="dm-address-panel" hidden>
+      <p id="dm-address" class="dm-address"></p>
+      <button type="button" class="dm-button dm-primary" data-dm="copy-address">Copy address</button>
+      <p id="dm-address-message" role="status"></p>
+    </div>
+    <div id="dm-file-panel" hidden>
+      <p>Load a trip JSON file or edit it below. Saving replaces the itinerary on this device.</p>
+      <div class="dm-actions">
+        <label class="dm-button dm-quiet dm-file">Open JSON file<input id="dm-import" type="file" accept=".json,application/json"></label>
+        <button type="button" class="dm-button dm-quiet" data-dm="export">Export current trip</button>
+      </div>
+      <details class="dm-format">
+        <summary>Trip file format</summary>
+        <p>Use one entry per day, with a named time zone such as Europe/London. Use a UTC offset in each timed entry, for example <code>2027-04-10T11:00+01:00</code>. A flexible stop can omit its start time.</p>
+      </details>
+      <label for="dm-editor" class="dm-meta">Trip JSON</label>
+      <textarea id="dm-editor" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <p id="dm-file-message" role="status"></p>
+      <div class="dm-actions">
+        <button type="button" class="dm-button dm-primary" data-dm="apply">Save trip</button>
+        <button type="button" class="dm-button dm-quiet" data-dm="draft">Load sample in editor</button>
+        <a class="dm-button dm-quiet" id="dm-package" download="daymark.zip" hidden>Download app files</a>
+      </div>
+    </div>
+  </dialog>
+  <noscript>Daymark requires JavaScript to show your itinerary.</noscript>
+</div>
+<script>
+"use strict";
+(()=>{
+const sample={
+  "version": 1,
+  "title": "Three days in London",
+  "homeZone": "America/New_York",
+  "days": [
+    {
+      "id": "south-bank",
+      "date": "2027-04-09",
+      "zone": "Europe/London",
+      "place": "London",
+      "title": "A day along the Thames",
+      "stops": [
+        {
+          "id": "tate",
+          "title": "Tate Modern",
+          "kind": "flexible",
+          "start": "2027-04-09T10:30+01:00",
+          "end": "2027-04-09T12:15+01:00",
+          "address": "Tate Modern, Bankside, London SE1 9TG",
+          "note": "Start at the Turbine Hall.",
+          "source": "https://www.southwark.gov.uk/culture-and-sport/arts-and-culture/explore-culture-southwark/tate-modern"
+        },
+        {
+          "id": "lunch",
+          "title": "Lunch at Borough Market",
+          "kind": "flexible",
+          "start": "2027-04-09T13:00+01:00",
+          "address": "Borough Market, 8 Southwark Street, London SE1 1TL",
+          "source": "https://boroughmarket.org.uk/visit-us/"
+        },
+        {
+          "id": "bridge",
+          "title": "Walk to Millennium Bridge",
+          "kind": "flexible",
+          "address": "Millennium Bridge, London",
+          "note": "Go if the weather holds."
+        }
+      ]
+    },
+    {
+      "id": "gallery-day",
+      "date": "2027-04-10",
+      "zone": "Europe/London",
+      "place": "London",
+      "title": "An afternoon at the galleries",
+      "stops": [
+        {
+          "id": "coffee",
+          "title": "Coffee near Trafalgar Square",
+          "kind": "flexible",
+          "start": "2027-04-10T09:30+01:00",
+          "end": "2027-04-10T10:00+01:00",
+          "address": "Trafalgar Square, London"
+        },
+        {
+          "id": "gallery",
+          "title": "National Gallery",
+          "kind": "fixed",
+          "start": "2027-04-10T11:00+01:00",
+          "end": "2027-04-10T13:00+01:00",
+          "leaveBy": "2027-04-10T10:25+01:00",
+          "address": "Sainsbury Wing, Trafalgar Square, London WC2N 5DN",
+          "note": "Example entry time. Check the entrance and ticket before traveling.",
+          "source": "https://www.nationalgallery.org.uk/visiting/plan-your-visit"
+        },
+        {
+          "id": "square",
+          "title": "Walk through Covent Garden",
+          "kind": "flexible",
+          "start": "2027-04-10T14:30+01:00",
+          "address": "Covent Garden Market, London"
+        }
+      ],
+      "fallback": {
+        "replaces": "gallery",
+        "title": "National Portrait Gallery",
+        "address": "St Martin’s Place, London WC2H 0HE",
+        "note": "Use the Ross Place entrance. Check availability first.",
+        "source": "https://www.npg.org.uk/visit/"
+      }
+    },
+    {
+      "id": "fly-home",
+      "date": "2027-04-11",
+      "zone": "Europe/London",
+      "place": "London to New York",
+      "title": "Fly back to New York",
+      "stops": [
+        {
+          "id": "flight",
+          "title": "Heathrow to JFK",
+          "kind": "fixed",
+          "start": "2027-04-11T11:45+01:00",
+          "end": "2027-04-11T14:45-04:00",
+          "endZone": "America/New_York",
+          "leaveBy": "2027-04-11T07:30+01:00",
+          "address": "Heathrow Airport, Terminal 5, London",
+          "note": "Illustrative flight and terminal. Use your confirmation for the actual details.",
+          "source": "https://www.heathrow.com/at-the-airport/terminal-guides"
+        },
+        {
+          "id": "ride",
+          "title": "Ride home after landing",
+          "kind": "flexible",
+          "zone": "America/New_York",
+          "address": "John F. Kennedy International Airport, Queens, NY",
+          "note": "Arrange pickup once you have your bags."
+        }
+      ]
+    }
+  ]
+};
+const storeKey = "daymark.trip.v1";
+const maxBytes = 256 * 1024;
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const instantPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/;
+const idPattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const formatters = new Map();
+
+function dateFormat(zone, style) {
+  const key = zone + "|" + style;
+  if (!formatters.has(key)) {
+    const options = {
+      parts: {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"},
+      time: {hour:"numeric",minute:"2-digit",timeZoneName:"short"},
+      date: {weekday:"short",day:"numeric",month:"short",year:"numeric"},
+      short: {weekday:"short",day:"numeric",month:"short"}
+    };
+    formatters.set(key, new Intl.DateTimeFormat("en-US", {timeZone:zone,...options[style]}));
+  }
+  return formatters.get(key);
+}
+
+function localMinute(epoch,zone) {
+  const parts = Object.fromEntries(dateFormat(zone,"parts").formatToParts(epoch).map(({type,value})=>[type,value]));
+  return parts.year + "-" + parts.month + "-" + parts.day + "T" + parts.hour + ":" + parts.minute;
+}
+
+const localDate = (epoch,zone) => localMinute(epoch,zone).slice(0,10);
+const asTime = (iso,zone) => dateFormat(zone,"time").format(Date.parse(iso));
+const asDay = (date,style="date") => dateFormat("UTC",style).format(Date.parse(date));
+const cleanTrip = ({version,title,homeZone,days}) => ({version,title,homeZone,days});
+
+function assertValue(condition,path,message) {
+  if (!condition) throw new Error(path + " — " + message);
+}
+
+function checkObject(value,path) {
+  assertValue(value && typeof value==="object" && !Array.isArray(value),path,"expected an object");
+}
+
+function checkText(value,path,max,optional=false) {
+  if (optional && value===undefined) return;
+  assertValue(typeof value==="string" && value.trim() && value.length<=max,path,"enter 1–" + max + " characters");
+}
+
+function checkId(value,path) {
+  assertValue(typeof value==="string" && idPattern.test(value),path,"use lowercase letters, numbers or hyphens");
+}
+
+function checkZone(value,path,optional=false) {
+  if (optional && value===undefined) return;
+  checkText(value,path,100);
+  try { dateFormat(value,"parts"); }
+  catch { throw new Error(path + " — enter a time zone such as Europe/London"); }
+  assertValue(/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(value),path,"use a named time zone");
+}
+
+function checkInstant(value,zone,path) {
+  const match = typeof value==="string" && instantPattern.exec(value);
+  const epoch = match && Date.parse(value);
+  assertValue(match && Number.isFinite(epoch),path,"use YYYY-MM-DDTHH:mm with a UTC offset");
+  assertValue(localMinute(epoch,zone)===match[1],path,"the time or UTC offset does not match " + zone);
+}
+
+function checkLink(value,path) {
+  if (value===undefined) return;
+  checkText(value,path,2048);
+  let url;
+  try { url=new URL(value); } catch {}
+  assertValue(url?.protocol==="https:" && !url.username && !url.password,path,"use an HTTPS link");
+}
+
+function checkPlace(place,path) {
+  checkText(place.title,path+".title",130);
+  checkText(place.address,path+".address",250,true);
+  checkText(place.note,path+".note",500,true);
+  checkLink(place.source,path+".source");
+  checkLink(place.map,path+".map");
+}
+
+function checkStop(stop,day,path) {
+  checkObject(stop,path);
+  checkId(stop.id,path+".id");
+  checkPlace(stop,path);
+  assertValue(["fixed","flexible"].includes(stop.kind),path+".kind","use fixed or flexible");
+  checkZone(stop.zone,path+".zone",true);
+  checkZone(stop.endZone,path+".endZone",true);
+  const zone=stop.zone ?? day.zone;
+  if (stop.start!==undefined) {
+    checkInstant(stop.start,zone,path+".start");
+  } else {
+    assertValue(stop.kind==="flexible" && stop.end===undefined && stop.endZone===undefined && stop.leaveBy===undefined,path+".start","provide a start time");
+  }
+  if (stop.end!==undefined) {
+    checkInstant(stop.end,stop.endZone ?? zone,path+".end");
+    assertValue(Date.parse(stop.end)>Date.parse(stop.start),path+".end","must be after the start");
+  } else {
+    assertValue(stop.endZone===undefined,path+".endZone","provide an end time");
+  }
+  if (stop.leaveBy!==undefined) {
+    checkInstant(stop.leaveBy,zone,path+".leaveBy");
+    assertValue(Date.parse(stop.leaveBy)<=Date.parse(stop.start),path+".leaveBy","must be at or before the start");
+  }
+}
+
+function validateTrip(value) {
+  checkObject(value,"Trip");
+  assertValue(value.version===1,"version","this app opens version 1 trip files");
+  checkText(value.title,"title",100);
+  checkZone(value.homeZone,"homeZone",true);
+  assertValue(Array.isArray(value.days) && value.days.length>=1 && value.days.length<=90,"days","add 1–90 days");
+  const dayIds=new Set();
+  let previousDate="";
+  for (const [i,day] of value.days.entries()) {
+    const path="days["+i+"]";
+    checkObject(day,path);
+    checkId(day.id,path+".id");
+    assertValue(!dayIds.has(day.id),path+".id","day IDs must be unique");
+    dayIds.add(day.id);
+    assertValue(typeof day.date==="string" && datePattern.test(day.date),path+".date","use YYYY-MM-DD");
+    checkInstant(day.date+"T00:00Z","UTC",path+".date");
+    assertValue(day.date>previousDate,path+".date","put trip days in chronological order");
+    previousDate=day.date;
+    checkZone(day.zone,path+".zone");
+    checkText(day.place,path+".place",110);
+    checkText(day.title,path+".title",130);
+    assertValue(Array.isArray(day.stops) && day.stops.length<=60,path+".stops","use a list of up to 60 stops");
+    const stopIds=new Set();
+    for (const [j,stop] of day.stops.entries()) {
+      const stopPath=path+".stops["+j+"]";
+      checkStop(stop,day,stopPath);
+      assertValue(!stopIds.has(stop.id),stopPath+".id","stop IDs must be unique within a day");
+      stopIds.add(stop.id);
+    }
+    if (day.fallback!==undefined) {
+      checkObject(day.fallback,path+".fallback");
+      checkPlace(day.fallback,path+".fallback");
+      assertValue(stopIds.has(day.fallback.replaces),path+".fallback.replaces","use an existing stop ID");
+    }
+  }
+  return cleanTrip(value);
+}
+
+function parseTrip(raw) {
+  assertValue(new TextEncoder().encode(raw).length<=maxBytes,"Trip","maximum size is 256 KB");
+  let value;
+  try { value=JSON.parse(raw); } catch { throw new Error("The trip file is not valid JSON."); }
+  return validateTrip(value);
+}
+
+function chooseDay(trip,now) {
+  const current=trip.days.find(day=>day.date===localDate(now,day.zone));
+  if (current) return current;
+  return trip.days.find(day=>day.date>localDate(now,day.zone)) ?? trip.days.at(-1);
+}
+
+function getRoute(params,trip,now) {
+  const tab=params.get("tab")==="days" ? "days" : "today";
+  const id=params.get("day");
+  return {tab,dayId:trip.days.some(day=>day.id===id) ? id : null,auto:chooseDay(trip,now).id};
+}
+
+function mapLink(stop) {
+  if (stop.map) return stop.map;
+  if (!stop.address) return "";
+  const url=new URL("https://www.google.com/maps/search/");
+  url.search=new URLSearchParams({api:"1",query:stop.address});
+  return url.href;
+}
+
+function timeline(day,backup) {
+  const items=day.stops.map(stop=>{
+    if (!backup || day.fallback?.replaces!==stop.id) return stop;
+    const {title,address,note,map,source}=day.fallback;
+    return {id:stop.id,kind:"flexible",title,address,note,map,source,alternate:true};
+  });
+  const sortTime=stop=>stop.start ? Date.parse(stop.start) : Infinity;
+  return items.sort((a,b)=>sortTime(a)-sortTime(b));
+}
+
+function nextStop(items,now) {
+  const fixed=items.filter(stop=>stop.kind==="fixed");
+  const inProgress=items.find(stop=>stop.end && Date.parse(stop.start)<=now && now<Date.parse(stop.end));
+  const upcomingFixed=fixed.find(stop=>Date.parse(stop.start)>=now);
+  const upcoming=items.find(stop=>stop.start && Date.parse(stop.start)>=now);
+  if (upcomingFixed) return {label:"Next commitment",stop:upcomingFixed};
+  if (inProgress) return {label:"In progress",stop:inProgress};
+  if (upcoming) return {label:"Up next",stop:upcoming};
+  const flexible=items.find(stop=>!stop.start);
+  return flexible ? {label:"Flexible plan",stop:flexible} : {label:"Day complete",stop:null};
+}
+
+function summary(day,items,now) {
+  if (localDate(now,day.zone)<day.date) {
+    const fixed=items.find(stop=>stop.kind==="fixed");
+    return {label:fixed ? "First commitment" : "Planned day",stop:fixed ?? items[0] ?? null};
+  }
+  if (localDate(now,day.zone)>day.date) return {label:"Earlier in this trip",stop:null};
+  return nextStop(items,now);
+}
+const root=document.getElementById("daymark");
+const byId=name=>root.querySelector("#dm-"+name);
+const view=byId("view");
+const editor=byId("editor");
+const dialog=byId("dialog");
+const standalone=window.parent===window;
+const canRoute=standalone && /^(https?:|file:)$/.test(location.protocol);
+const demoClocks={
+  "south-bank":"2027-04-09T10:50+01:00",
+  "gallery-day":"2027-04-10T10:10+01:00",
+  "fly-home":"2027-04-11T07:10+01:00"
+};
+let trip=validateTrip(sample);
+let demo=true;
+let tab="today";
+let dayId=null;
+let backups=new Set();
+let addressText="";
+const htmlEscape=text=>String(text ?? "").replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[ch]);
+
+function routeParams() {
+  return canRoute ? new URLSearchParams(location.search) : new URLSearchParams();
+}
+
+function readRoute() {
+  const params=routeParams();
+  ({tab,dayId}=getRoute(params,trip,Date.now()));
+  if (demo && !params.has("day")) dayId="gallery-day";
+}
+
+function updateRoute(action="pushState") {
+  if (!canRoute) return;
+  const url=new URL(location.href);
+  url.searchParams.set("tab",tab);
+  if (dayId) url.searchParams.set("day",dayId);
+  else url.searchParams.delete("day");
+  if (url.href!==location.href) {
+    try { history[action](null,"",url); } catch {}
+  }
+}
+
+function notify(message) {
+  const output=byId("notice");
+  output.hidden=!message;
+  output.textContent=message;
+}
+
+function showFileMessage(message,error=false) {
+  const output=byId("file-message");
+  output.textContent=message;
+  output.classList.toggle("dm-file-error",error);
+}
+
+function remember() {
+  if (!standalone) return false;
+  try {
+    localStorage.setItem(storeKey,JSON.stringify({trip,backups:[...backups]}));
+    return true;
+  } catch { return false; }
+}
+
+function restore() {
+  if (!standalone) return;
+  try {
+    const stored=localStorage.getItem(storeKey);
+    if (!stored) return;
+    const record=JSON.parse(stored);
+    trip=parseTrip(JSON.stringify(record.trip));
+    demo=false;
+    backups=new Set(Array.isArray(record.backups) ? record.backups.filter(id=>trip.days.some(day=>day.id===id && day.fallback)) : []);
+  } catch { notify("The saved trip could not be opened. Import a backup from Trip file."); }
+}
+
+function button(label,action,value="",kind="quiet",attrs="") {
+  return '<button type="button" class="dm-button dm-'+kind+'" data-dm="'+action+'" data-value="'+htmlEscape(value)+'" '+attrs+'>'+label+'</button>';
+}
+
+function link(url,label) {
+  return '<a class="dm-button dm-quiet" href="'+htmlEscape(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
+}
+
+function placeActions(stop,key) {
+  const map=mapLink(stop);
+  const items=[
+    stop.address ? button("Show address","address",key) : "",
+    map ? link(map,"Open map") : "",
+    stop.source ? link(stop.source,"Official info") : ""
+  ];
+  return items.some(Boolean) ? '<div class="dm-actions">'+items.join("")+'</div>' : "";
+}
+
+function schedule(day,items) {
+  if (!items.length) return '<section class="dm-timeline"><h2>Schedule</h2><p>No stops planned for this day.</p></section>';
+  const rows=items.map(stop=>{
+    const zone=stop.zone ?? day.zone;
+    const start=stop.start ? asTime(stop.start,zone) : "Any time";
+    const endZone=stop.endZone ?? zone;
+    const end=stop.end ? '<p class="dm-time">Until '+htmlEscape(asTime(stop.end,endZone))+
+      (localDate(Date.parse(stop.end),endZone)!==localDate(Date.parse(stop.start),zone) ? " · "+htmlEscape(asDay(localDate(Date.parse(stop.end),endZone),"short")) : "")+"</p>" : "";
+    const badge=stop.alternate ? "Fallback" : stop.kind==="fixed" ? "Fixed" : "Flexible";
+    const details=stop.note || stop.source || stop.address || stop.map;
+    return '<li><div><p class="dm-time">'+htmlEscape(start)+'</p>'+end+
+      '</div><div><div class="dm-stop-head"><h3>'+htmlEscape(stop.title)+'</h3><span class="dm-badge '+
+      (stop.kind==="flexible" && !stop.alternate ? "dm-badge-flex" : "")+'">'+badge+'</span></div>'+
+      (stop.address ? '<p class="dm-sub">'+htmlEscape(stop.address)+'</p>' : "")+
+      (details ? '<details data-stop="'+htmlEscape(stop.id)+'"><summary>Stop details</summary>'+
+        (stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+placeActions(stop,stop.id)+'</details>' : "")+'</div></li>';
+  });
+  return '<section class="dm-timeline" aria-label="Schedule"><h2>Schedule</h2><ol>'+rows.join("")+'</ol></section>';
+}
+
+function fallback(day,on) {
+  if (!day.fallback) return "";
+  const replaced=day.stops.find(stop=>stop.id===day.fallback.replaces);
+  const choice=day.fallback;
+  return '<aside class="dm-card '+(on ? "dm-active" : "")+'" aria-label="Fallback plan"><p class="dm-meta">'+
+    (on ? "Fallback in use" : "Fallback plan")+'</p><h3>'+htmlEscape(choice.title)+'</h3>'+
+    '<p class="dm-sub">Alternative to '+htmlEscape(replaced.title)+'</p>'+
+    (choice.note ? '<p>'+htmlEscape(choice.note)+'</p>' : "")+
+    '<div class="dm-actions">'+button(on ? "Restore original" : "Use fallback","fallback",day.id,on ? "quiet" : "primary")+'</div>'+
+    (on && replaced.kind==="fixed" ? '<p class="dm-sub">Any original reservation still needs to be changed with the venue.</p>' : "")+
+    placeActions(choice,".fallback")+'</aside>';
+}
+
+function today(day,items,now) {
+  const result=summary(day,items,now);
+  const stop=result.stop;
+  const zone=stop?.zone ?? day.zone;
+  const title=stop ? stop.title : day.title;
+  const time=stop?.start ? asTime(stop.start,zone) : "";
+  const deadline=stop?.leaveBy ? asTime(stop.leaveBy,zone) : "";
+  const clock=localDate(now,day.zone)===day.date
+    ? (demo ? "Sample clock · " : "Local time · ")+dateFormat(day.zone,"time").format(now)+
+      (trip.homeZone && trip.homeZone!==day.zone ? " · Home "+dateFormat(trip.homeZone,"time").format(now) : "")
+    : "";
+  return '<section class="dm-main-card" aria-label="'+htmlEscape(result.label)+'"><p class="dm-meta">'+htmlEscape(result.label)+'</p>'+
+    '<h2>'+htmlEscape(title)+'</h2>'+
+    (time ? '<p class="dm-time">'+htmlEscape(time)+'</p>' : "")+
+    (deadline ? '<p class="dm-leave">Leave by '+htmlEscape(deadline)+
+      (Date.parse(stop.leaveBy)<now && now<Date.parse(stop.start) ? " · time passed" : "")+'</p>' : "")+
+    (clock ? '<p class="dm-clock">'+htmlEscape(clock)+'</p>' : "")+
+    (stop ? placeActions(stop,stop.id) : "")+'</section>';
+}
+
+function dayList(current) {
+  const days=trip.days.map(day=>'<li><button type="button" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
+    (day.id===current.id ? ' aria-current="date"' : "")+'><span class="dm-meta">'+htmlEscape(asDay(day.date,"short"))+
+    ' · '+htmlEscape(day.place)+'</span><strong>'+htmlEscape(day.title)+'</strong></button></li>');
+  return '<aside class="dm-day-list" aria-label="Trip days"><h2>Trip days</h2><ol>'+days.join("")+'</ol></aside>';
+}
+
+function selectedDay() {
+  return trip.days.find(day=>day.id===dayId) ?? chooseDay(trip,Date.now());
+}
+
+function render(focus=null) {
+  const day=selectedDay();
+  const index=trip.days.indexOf(day);
+  const on=backups.has(day.id);
+  const items=timeline(day,on);
+  const now=demo ? Date.parse(demoClocks[day.id]) : Date.now();
+  byId("title").textContent=trip.title;
+  const first=trip.days[0].date;
+  const last=trip.days.at(-1).date;
+  byId("trip-range").textContent=(demo ? "Sample trip · " : "")+
+    (first===last ? asDay(first) : asDay(first,"short")+" to "+asDay(last));
+  for(const item of root.querySelectorAll('[data-dm="tab"]')) {
+    if (item.dataset.value===tab) item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
+  }
+  const openStops=new Set([...view.querySelectorAll("details[open]")].map(el=>el.dataset.stop));
+  const sameDay=view.dataset.day===day.id;
+  const controls='<div class="dm-controls"><div><p class="dm-meta">Day '+(index+1)+' of '+trip.days.length+
+    ' · '+htmlEscape(asDay(day.date,"short"))+' · '+htmlEscape(day.place)+'</p><h2>'+htmlEscape(day.title)+'</h2></div>'+
+    '<div class="dm-actions">'+
+    button("Previous","relative","-1","quiet",index===0 ? "disabled" : "")+
+    button("Next","relative","1","quiet",index===trip.days.length-1 ? "disabled" : "")+
+    (!demo && dayId ? button("Jump to today","auto") : "")+
+    (canRoute ? button("Copy day link","share") : "")+'</div></div>';
+  const status=tab==="today" ? today(day,items,now) : "";
+  const alternative=fallback(day,on);
+  const content=status+schedule(day,items);
+  const body=tab==="days"
+    ? '<div class="dm-layout"><div>'+content+'</div><div>'+dayList(day)+
+      (alternative ? '<div style="margin-top:1rem">'+alternative+'</div>' : "")+'</div></div>'
+    : alternative ? '<div class="dm-layout"><div>'+content+'</div>'+alternative+'</div>' : content;
+  view.dataset.day=day.id;
+  view.innerHTML=controls+body;
+  if (sameDay) for(const item of view.querySelectorAll("details")) item.open=openStops.has(item.dataset.stop);
+  if (focus) {
+    const target=[...root.querySelectorAll("[data-dm]")].find(el=>el.dataset.dm===focus.action && el.dataset.value===focus.value);
+    if (target && !target.disabled) target.focus();
+    else {
+      const heading=view.querySelector("h2");
+      heading.tabIndex=-1;
+      heading.focus();
+    }
+  }
+}
+
+function openDialog(mode,title) {
+  byId("dialog-title").textContent=title;
+  byId("address-panel").hidden=mode!=="address";
+  byId("file-panel").hidden=mode!=="file";
+  if (!dialog.open) dialog.showModal();
+  byId("dialog-title").focus();
+}
+
+function openAddress(key) {
+  const day=selectedDay();
+  const stop=key===".fallback" ? day.fallback : timeline(day,backups.has(day.id)).find(item=>item.id===key);
+  if (!stop?.address) return;
+  addressText=stop.address;
+  byId("address").textContent=addressText;
+  byId("address-message").textContent="";
+  openDialog("address",stop.title);
+}
+
+async function copyText(value,onDone,onDenied) {
+  try { await navigator.clipboard.writeText(value); onDone(); }
+  catch { onDenied(); }
+}
+
+function exportTrip() {
+  const file=new Blob([JSON.stringify(trip,null,2)+"\n"],{type:"application/json"});
+  const url=URL.createObjectURL(file);
+  const anchor=document.createElement("a");
+  anchor.href=url;
+  anchor.download="daymark-trip.json";
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  showFileMessage("If the download is blocked, copy the trip JSON displayed above.");
+}
+
+function applyTrip() {
+  try {
+    trip=parseTrip(editor.value);
+    demo=false;
+    dayId=null;
+    tab="today";
+    backups.clear();
+    const saved=remember();
+    updateRoute("replaceState");
+    dialog.close();
+    notify(saved ? "Trip saved on this device." : "Trip loaded for this session. Keep the trip JSON as a backup.");
+    render();
+  } catch(error) { showFileMessage(error.message,true); }
+}
+
+root.addEventListener("click",event=>{
+  const control=event.target.closest("[data-dm]");
+  if (!control || !root.contains(control)) return;
+  const {dm:action,value}=control.dataset;
+  switch(action) {
+    case "tab": tab=value; break;
+    case "day": dayId=value; break;
+    case "relative": {
+      const index=trip.days.indexOf(selectedDay())+Number(value);
+      dayId=trip.days[index]?.id ?? dayId;
+      break;
+    }
+    case "auto": dayId=null; break;
+    case "fallback":
+      if (backups.has(value)) backups.delete(value); else backups.add(value);
+      remember();
+      render({action,value});
+      return;
+    case "settings":
+      editor.value=JSON.stringify(trip,null,2);
+      showFileMessage("");
+      openDialog("file","Trip file");
+      return;
+    case "close": dialog.close(); return;
+    case "address": openAddress(value); return;
+    case "copy-address":
+      copyText(addressText,()=>byId("address-message").textContent="Address copied.",
+        ()=>byId("address-message").textContent="Select the address above to copy it.");
+      return;
+    case "share": {
+      const url=new URL(location.href);
+      url.searchParams.set("tab",tab);
+      url.searchParams.set("day",selectedDay().id);
+      copyText(url.href,()=>notify("Day link copied. The itinerary file stays on this device."),
+        ()=>window.prompt("Copy this day link",url.href));
+      return;
+    }
+    case "draft": editor.value=JSON.stringify(sample,null,2); showFileMessage("Sample loaded in the editor."); return;
+    case "export": exportTrip(); return;
+    case "apply": applyTrip(); return;
+    default: return;
+  }
+  updateRoute();
+  render({action,value});
+});
+
+byId("import").addEventListener("change",async event=>{
+  const file=event.target.files?.[0];
+  if (!file) return;
+  event.target.value="";
+  try {
+    if (file.size>maxBytes) throw new Error("Trip files can be up to 256 KB.");
+    const source=await file.text();
+    parseTrip(source);
+    editor.value=source;
+    showFileMessage("File is valid. Select Save trip to replace the current plan.");
+  } catch(error) { showFileMessage(error.message,true); }
+});
+
+if (canRoute) window.addEventListener("popstate",()=>{ readRoute(); render(); });
+if (standalone) {
+  setInterval(()=>{
+    if (demo || document.hidden || dialog.open || view.contains(document.activeElement)) return;
+    render();
+  },30000);
+}
+
+function setOffline(text) {
+  const status=byId("offline");
+  status.hidden=false;
+  status.textContent=text;
+}
+
+async function checkOffline() {
+  if (!standalone || !/^https?:$/.test(location.protocol)) return;
+  if (!("serviceWorker" in navigator)) { setOffline("Offline install unavailable"); return; }
+  const status=()=>{
+    const workerUrl=new URL("./sw.js",location.href).href;
+    setOffline(navigator.serviceWorker.controller?.scriptURL===workerUrl ? "Offline copy ready" : "Preparing offline copy");
+  };
+  navigator.serviceWorker.addEventListener("controllerchange",status);
+  try { status(); await navigator.serviceWorker.register("./sw.js"); }
+  catch { setOffline("Offline copy unavailable"); }
+}
+
+restore();
+readRoute();
+render();
+checkOffline();
+
+})();
+</script>
+</body>
+</html>

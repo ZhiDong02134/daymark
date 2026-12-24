@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "title": "Three days in London",
+  "homeZone": "America/New_York",
+  "days": [
+    {
+      "id": "south-bank",
+      "date": "2027-04-09",
+      "zone": "Europe/London",
+      "place": "London",
+      "title": "A day along the Thames",
+      "stops": [
+        {
+          "id": "tate",
+          "title": "Tate Modern",
+          "kind": "flexible",
+          "start": "2027-04-09T10:30+01:00",
+          "end": "2027-04-09T12:15+01:00",
+          "address": "Tate Modern, Bankside, London SE1 9TG",
+          "note": "Start at the Turbine Hall.",
+          "source": "https://www.southwark.gov.uk/culture-and-sport/arts-and-culture/explore-culture-southwark/tate-modern"
+        },
+        {
+          "id": "lunch",
+          "title": "Lunch at Borough Market",
+          "kind": "flexible",
+          "start": "2027-04-09T13:00+01:00",
+          "address": "Borough Market, 8 Southwark Street, London SE1 1TL",
+          "source": "https://boroughmarket.org.uk/visit-us/"
+        },
+        {
+          "id": "bridge",
+          "title": "Walk to Millennium Bridge",
+          "kind": "flexible",
+          "address": "Millennium Bridge, London",
+          "note": "Go if the weather holds."
+        }
+      ]
+    },
+    {
+      "id": "gallery-day",
+      "date": "2027-04-10",
+      "zone": "Europe/London",
+      "place": "London",
+      "title": "An afternoon at the galleries",
+      "stops": [
+        {
+          "id": "coffee",
+          "title": "Coffee near Trafalgar Square",
+          "kind": "flexible",
+          "start": "2027-04-10T09:30+01:00",
+          "end": "2027-04-10T10:00+01:00",
+          "address": "Trafalgar Square, London"
+        },
+        {
+          "id": "gallery",
+          "title": "National Gallery",
+          "kind": "fixed",
+          "start": "2027-04-10T11:00+01:00",
+          "end": "2027-04-10T13:00+01:00",
+          "leaveBy": "2027-04-10T10:25+01:00",
+          "address": "Sainsbury Wing, Trafalgar Square, London WC2N 5DN",
+          "note": "Example entry time. Check the entrance and ticket before traveling.",
+          "source": "https://www.nationalgallery.org.uk/visiting/plan-your-visit"
+        },
+        {
+          "id": "square",
+          "title": "Walk through Covent Garden",
+          "kind": "flexible",
+          "start": "2027-04-10T14:30+01:00",
+          "address": "Covent Garden Market, London"
+        }
+      ],
+      "fallback": {
+        "replaces": "gallery",
+        "title": "National Portrait Gallery",
+        "address": "St Martin’s Place, London WC2H 0HE",
+        "note": "Use the Ross Place entrance. Check availability first.",
+        "source": "https://www.npg.org.uk/visit/"
+      }
+    },
+    {
+      "id": "fly-home",
+      "date": "2027-04-11",
+      "zone": "Europe/London",
+      "place": "London to New York",
+      "title": "Fly back to New York",
+      "stops": [
+        {
+          "id": "flight",
+          "title": "Heathrow to JFK",
+          "kind": "fixed",
+          "start": "2027-04-11T11:45+01:00",
+          "end": "2027-04-11T14:45-04:00",
+          "endZone": "America/New_York",
+          "leaveBy": "2027-04-11T07:30+01:00",
+          "address": "Heathrow Airport, Terminal 5, London",
+          "note": "Illustrative flight and terminal. Use your confirmation for the actual details.",
+          "source": "https://www.heathrow.com/at-the-airport/terminal-guides"
+        },
+        {
+          "id": "ride",
+          "title": "Ride home after landing",
+          "kind": "flexible",
+          "zone": "America/New_York",
+          "address": "John F. Kennedy International Airport, Queens, NY",
+          "note": "Arrange pickup once you have your bags."
+        }
+      ]
+    }
+  ]
+}
