@@ -12,6 +12,8 @@ Open `index.html` for a quick look. For reliable saving and the installable offl
 
 Open http://localhost:8080/. To use Daymark on a phone, use HTTPS static hosting. Open it while connected and wait for **Offline copy ready** before using the browser's Add to Home Screen command. Open the installed app once online, then check it in airplane mode. Maps and official venue links open external apps or sites.
 
+While online, Daymark checks for updates when it opens, when it returns to the foreground, and periodically while in use. It reloads the current page once the new offline copy is ready and any open dialog is closed.
+
 ## Make it yours
 
 Use **Trip file → Open JSON file** or edit the itinerary in the JSON editor. **Save trip** applies it. **Export current trip** saves a backup. To replace a saved itinerary with the built-in plan, choose **Load NYC plan in editor**, then **Save trip**. The app keeps imported itineraries and active alternatives on the device. A copied day link contains the selected day ID and view. A second device also needs the same imported trip file. Clearing browser data can remove your local copy.

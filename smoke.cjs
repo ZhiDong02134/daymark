@@ -156,7 +156,7 @@ function worker(missing="") {
  const caches={open:async()=>({
    async addAll(reqs){const responses=await Promise.all(reqs.map(fetch));reqs.forEach((r,i)=>cache.set(r.url,responses[i]));},
    async match(req){return cache.get(req.url ?? req.href)?.clone();}
- }),keys:async()=>["daymark-pwa:/daymark/:v4","daymark-pwa:/daymark/:v3","other"],delete:async name=>{state.deleted.push(name);}};
+ }),keys:async()=>["daymark-pwa:/daymark/:v5","daymark-pwa:/daymark/:v4","other"],delete:async name=>{state.deleted.push(name);}};
  const self={registration:{scope:root},clients:{claim:async()=>{state.claimed=true;}},skipWaiting:async()=>{state.skippedWaiting=true;},addEventListener:(name,cb)=>events.set(name,cb)};
  vm.runInNewContext(input.worker,{self,caches,URL,Request,fetch});
  async function fire(type,options={}){
@@ -178,13 +178,13 @@ check("service worker installs atomically and restores a query deep link without
  assert.ok(w.state.skippedWaiting);
  await w.fire("activate");
  assert.ok(w.state.claimed);
- assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v3"]);
+ assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v4"]);
  w.state.offline=true;
  const before=w.state.fetches;
  assert.equal(await (await w.get("?tab=days&day=harbor-and-dumbo")).text(),input.index);
  assert.equal(await (await w.get("icon-192.png","no-cors")).text(),"icon192");
  for(const name of ["daymark.css","trip-nyc.js","model.js","app.js"]){
-  assert.equal(await (await w.get("assets/"+name+"?v=4","same-origin")).text(),read("assets/"+name));
+  assert.equal(await (await w.get("assets/"+name+"?v=5","same-origin")).text(),read("assets/"+name));
  }
  assert.equal(w.state.fetches,before);
  assert.equal(await w.get("/other/"),undefined);

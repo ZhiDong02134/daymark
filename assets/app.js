@@ -16,6 +16,7 @@ let backups=new Set();
 let indoorDays=new Set();
 let completedChecks=new Set();
 let addressText="";
+let sessionOnlyTrip=false;
 const htmlEscape=text=>String(text ?? "").replace(/[&<>"']/g,ch=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
@@ -375,6 +376,7 @@ function applyTrip() {
     indoorDays.clear();
     completedChecks.clear();
     const saved=remember();
+    sessionOnlyTrip=!saved;
     updateRoute("replaceState");
     dialog.close();
     notify(saved ? "Trip saved on this device." : "Trip loaded for this session. Keep the trip JSON as a backup.");
@@ -422,7 +424,6 @@ root.addEventListener("click",event=>{
       openDialog("file","Trip file");
       return;
     case "close": dialog.close(); return;
-    case "reload": location.reload(); return;
     case "address": openAddress(value); return;
     case "guide": openGuide(value); return;
     case "search": openSearch(); return;
@@ -499,17 +500,42 @@ function setOffline(text) {
 async function checkOffline() {
   if (!standalone || !/^https?:$/.test(location.protocol)) return;
   if (!("serviceWorker" in navigator)) { setOffline("Offline install unavailable"); return; }
-  let controller=navigator.serviceWorker.controller;
-  const status=()=>{
-    const workerUrl=new URL("./sw.js",location.href).href;
-    const next=navigator.serviceWorker.controller;
-    if (controller && next && controller!==next) byId("update").hidden=false;
-    controller=next;
-    setOffline(next?.scriptURL===workerUrl ? "Offline copy ready" : "Preparing offline copy");
+  const workers=navigator.serviceWorker;
+  const workerUrl=new URL("./sw.js",location.href).href;
+  let controller=workers.controller;
+  let updateReady=false;
+  const applyUpdate=()=>{
+    if (!updateReady || document.hidden || dialog.open || sessionOnlyTrip) return;
+    updateReady=false;
+    location.reload();
   };
-  navigator.serviceWorker.addEventListener("controllerchange",status);
-  try { status(); await navigator.serviceWorker.register("./sw.js"); }
-  catch { setOffline("Offline copy unavailable"); }
+  const status=()=>{
+    const next=workers.controller;
+    const ready=next?.scriptURL===workerUrl;
+    if (ready && controller && controller!==next) updateReady=true;
+    controller=next;
+    setOffline(ready ? "Offline copy ready" : "Preparing offline copy");
+    applyUpdate();
+  };
+  workers.addEventListener("controllerchange",status);
+  dialog.addEventListener("close",applyUpdate);
+  status();
+  try {
+    const registration=await workers.register("./sw.js");
+    let lastCheck=-Infinity;
+    const findUpdate=async()=>{
+      const now=performance.now();
+      if (document.hidden || !navigator.onLine || now-lastCheck<60000) return;
+      lastCheck=now;
+      try { await registration.update(); } catch {}
+    };
+    document.addEventListener("visibilitychange",()=>{ applyUpdate(); findUpdate(); });
+    window.addEventListener("online",()=>{ lastCheck=-Infinity; findUpdate(); });
+    setInterval(findUpdate,5*60000);
+    findUpdate();
+  } catch {
+    if (controller?.scriptURL!==workerUrl) setOffline("Offline copy unavailable");
+  }
 }
 
 restore();
