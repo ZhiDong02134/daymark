@@ -230,13 +230,41 @@ function today(day,items,now) {
     (stop?.note ? '<p class="dm-today-note">'+htmlEscape(stop.note)+'</p>' : "")+'</section>';
 }
 
+function photoForStop(stop) {
+  const id=stop.guide?.photo;
+  return Object.hasOwn(itineraryPhotos,id) ? itineraryPhotos[id] : undefined;
+}
+
+function photoForDay(day) {
+  const stops=isIndoor(day) ? day.indoor.stops : day.stops;
+  for (const stop of stops) {
+    const photo=photoForStop(stop);
+    if (photo) return photo;
+  }
+}
+
+function photoImage(photo,style,alt="") {
+  return '<img class="'+style+'" src="'+htmlEscape(photo.path)+'" alt="'+htmlEscape(alt)+'" width="'+photo.width+
+    '" height="'+photo.height+'" loading="lazy" decoding="async">';
+}
+
+function photoFigure(photo) {
+  if (!photo) return "";
+  const credit=(url,label)=>'<a href="'+htmlEscape(url)+'" target="_blank" rel="noopener noreferrer">'+htmlEscape(label)+'</a>';
+  return '<figure class="dm-guide-photo">'+photoImage(photo,"dm-guide-image",photo.alt)+'<figcaption><p>'+htmlEscape(photo.caption)+
+    '</p><div class="dm-photo-credit">'+credit(photo.source,"Photo by "+photo.credit)+credit(photo.licenseUrl,photo.license)+
+    '<span>Resized</span></div></figcaption></figure>';
+}
+
 function dayRail(current,now) {
   const days=trip.days.map(day=>{
     const currentDay=day.id===current.id;
     const date=day.date===localDate(now,day.zone) ? "Today" : asDay(day.date,"short");
+    const photo=photoForDay(day);
     return '<button type="button" class="dm-day-chip" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
-      (currentDay ? ' aria-current="date"' : "")+'><span class="dm-meta">'+htmlEscape(date)+'</span><strong>'+htmlEscape(day.shortTitle ?? day.title)+
-      '</strong></button>';
+      (currentDay ? ' aria-current="date"' : "")+'>'+(photo ? photoImage(photo,"dm-chip-photo") : "")+
+      '<span class="dm-chip-label"><span class="dm-meta">'+htmlEscape(date)+'</span><strong>'+htmlEscape(day.shortTitle ?? day.title)+
+      '</strong></span></button>';
   });
   return '<nav class="dm-day-rail" aria-label="Jump to day"'+(days.length>3 ? ' data-many' : "")+'>'+days.join("")+'</nav>';
 }
@@ -255,9 +283,13 @@ function planView() {
 }
 
 function dayList(current) {
-  const days=trip.days.map(day=>'<li><button type="button" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
-    (day.id===current.id ? ' aria-current="date"' : "")+'><span class="dm-meta">'+htmlEscape(asDay(day.date,"short"))+
-    ' · '+htmlEscape(day.place)+'</span><strong>'+htmlEscape(day.title)+'</strong></button></li>');
+  const days=trip.days.map(day=>{
+    const photo=photoForDay(day);
+    return '<li><button type="button" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
+      (day.id===current.id ? ' aria-current="date"' : "")+'>'+(photo ? photoImage(photo,"dm-list-photo") : "")+
+      '<span class="dm-day-list-label"><span class="dm-meta">'+htmlEscape(asDay(day.date,"short"))+
+      ' · '+htmlEscape(day.place)+'</span><strong>'+htmlEscape(day.title)+'</strong></span></button></li>';
+  });
   return '<nav class="dm-day-list" aria-label="Trip days"><h2>Trip days</h2><ol role="list">'+days.join("")+'</ol></nav>';
 }
 
@@ -397,7 +429,7 @@ function openGuide(key) {
   byId("guide-panel").innerHTML=(stop.address ? '<p class="dm-guide-place">'+htmlEscape(stop.address)+'</p>' : "")+
     (actions ? '<div class="dm-actions dm-guide-actions">'+actions+'</div><p id="dm-guide-message" role="status"></p>' : "")+
     (details ? '<dl class="dm-guide-facts">'+details+'</dl>' : "")+leg+steps+headsUp+backup+
-    (!stop.guide && stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+sources;
+    (!stop.guide && stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+photoFigure(photoForStop(stop))+sources;
   openDialog("guide",stop.title);
 }
 
@@ -438,15 +470,36 @@ async function shareDay() {
   });
 }
 
+function tripJson() {
+  return JSON.stringify(trip,null,2)+"\n";
+}
+
+function copyTrip() {
+  const json=tripJson();
+  const status=byId("copy-trip-status");
+  const panel=byId("copy-trip-panel");
+  copyText(json,()=>{
+    panel.hidden=true;
+    status.textContent="Trip JSON copied.";
+  },()=>{
+    const field=byId("copy-trip-text");
+    field.value=json;
+    panel.hidden=false;
+    status.textContent="Copy the selected JSON below.";
+    field.focus();
+    field.select();
+  });
+}
+
 function exportTrip() {
-  const file=new Blob([JSON.stringify(trip,null,2)+"\n"],{type:"application/json"});
+  const file=new Blob([tripJson()],{type:"application/json"});
   const url=URL.createObjectURL(file);
   const anchor=document.createElement("a");
   anchor.href=url;
   anchor.download="travel-itinerary.json";
   anchor.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
-  showFileMessage("If the download is blocked, copy the trip JSON displayed above.");
+  byId("copy-trip-status").textContent="If the download doesn’t start, use Copy trip JSON.";
 }
 
 function applyTrip() {
@@ -513,6 +566,9 @@ root.addEventListener("click",event=>{
     case "settings":
       editor.value=JSON.stringify(trip,null,2);
       showFileMessage("");
+      byId("copy-trip-status").textContent="";
+      byId("copy-trip-panel").hidden=true;
+      byId("copy-trip-text").value="";
       openDialog("file","Trip file");
       return;
     case "period": {
@@ -548,6 +604,7 @@ root.addEventListener("click",event=>{
     }
     case "share": shareDay(); return;
     case "draft": editor.value=JSON.stringify(defaultTrip,null,2); showFileMessage("NYC plan loaded in the editor. Select Save trip to apply it."); return;
+    case "copy-trip": copyTrip(); return;
     case "export": exportTrip(); return;
     case "apply": applyTrip(); return;
     default: return;

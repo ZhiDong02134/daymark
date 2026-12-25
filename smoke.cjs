@@ -13,7 +13,9 @@ const ctx=vm.createContext({TextEncoder,URL,URLSearchParams});
 const api=vm.runInContext(input.core+"\n({validateTrip,parseTrip,localDate,chooseDay,getRoute,timeline,nextStop,summary,asTime,mapLink,directionsLink,searchStops,scheduleWindow,schedulePeriods})",ctx);
 const clone=()=>JSON.parse(JSON.stringify(input.sample));
 const sample=api.parseTrip(JSON.stringify(input.sample));
-const nyc=api.parseTrip(vm.runInNewContext(read("assets/trip-nyc.js")+"\nJSON.stringify(defaultTrip)"));
+const tripScript=read("assets/trip-nyc.js");
+const nyc=api.parseTrip(vm.runInNewContext(tripScript+"\nJSON.stringify(defaultTrip)"));
+const photos=vm.runInNewContext(tripScript+"\nitineraryPhotos");
 const april=Date.parse("2027-04-10T09:10Z");
 check("before, inside and after a trip choose sensible calendar days",()=>{
  assert.equal(api.chooseDay(sample,Date.parse("2027-03-20T00:00Z")).id,"south-bank");
@@ -157,6 +159,20 @@ check("schedule jump points include evening stops and preserve the order of unti
  const late=[...items,{start:"2026-12-26T00:30-05:00"},{title:"Any time"}];
  assert.deepEqual(Array.from(api.schedulePeriods(day,late),period=>period.title),["Morning","Afternoon","Evening","Sat, Dec 26","Flexible"]);
 });
+check("each NYC route references a credited local photo without accepting remote image URLs",()=>{
+ for(const day of nyc.days) for(const stops of [day.stops,day.indoor.stops]) {
+  const ids=stops.flatMap(stop=>stop.guide?.photo ? [stop.guide.photo] : []);
+  assert.ok(ids.length);
+  for(const id of ids) {
+   assert.ok(Object.hasOwn(photos,id));
+   assert.match(photos[id].path,/^\.\/assets\/photos\/[a-z-]+\.webp$/);
+   assert.ok(photos[id].alt && photos[id].credit && photos[id].license);
+  }
+ }
+ const altered=JSON.parse(JSON.stringify(nyc));
+ altered.days[0].stops[0].guide.photo="https://example.test/remote.webp";
+ assert.throws(()=>api.validateTrip(altered),/guide.photo/);
+});
 function worker(missing="") {
  const events=new Map();
  const cache=new Map();
@@ -164,6 +180,7 @@ function worker(missing="") {
  const root="https://example.test/daymark/";
  const assets={"index.html":input.index,"manifest.webmanifest":input.manifest,"icon-180.png":"icon180","icon-192.png":"icon192","icon-512.png":"icon512"};
  for(const name of ["daymark.css","trip-nyc.js","model.js","app.js"]) assets["assets/"+name]=read("assets/"+name);
+ for(const {path} of Object.values(photos)) assets[path.slice(2)]=readFileSync(join(__dirname,path));
  const fetch=async req=>{
   state.fetches++;
   if(state.offline) throw Error("offline");
@@ -175,7 +192,7 @@ function worker(missing="") {
  const caches={open:async()=>({
    async addAll(reqs){const responses=await Promise.all(reqs.map(fetch));reqs.forEach((r,i)=>cache.set(r.url,responses[i]));},
    async match(req){return cache.get(req.url ?? req.href)?.clone();}
- }),keys:async()=>["daymark-pwa:/daymark/:v7","daymark-pwa:/daymark/:v6","other"],delete:async name=>{state.deleted.push(name);}};
+ }),keys:async()=>["daymark-pwa:/daymark/:v8","daymark-pwa:/daymark/:v7","other"],delete:async name=>{state.deleted.push(name);}};
  const self={registration:{scope:root},clients:{claim:async()=>{state.claimed=true;}},skipWaiting:async()=>{state.skippedWaiting=true;},addEventListener:(name,cb)=>events.set(name,cb)};
  vm.runInNewContext(input.worker,{self,caches,URL,Request,fetch});
  async function fire(type,options={}){
@@ -197,14 +214,18 @@ check("service worker installs atomically and restores a query deep link without
  assert.ok(w.state.skippedWaiting);
  await w.fire("activate");
  assert.ok(w.state.claimed);
- assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v6"]);
+ assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v7"]);
  w.state.offline=true;
  const before=w.state.fetches;
  assert.equal(await (await w.get("?tab=days&day=harbor-and-dumbo")).text(),input.index);
  assert.equal(await (await w.get("icon-192.png","no-cors")).text(),"icon192");
  assert.equal(await (await w.get("icon-180.png","no-cors")).text(),"icon180");
  for(const name of ["daymark.css","trip-nyc.js","model.js","app.js"]){
-  assert.equal(await (await w.get("assets/"+name+"?v=7","same-origin")).text(),read("assets/"+name));
+  assert.equal(await (await w.get("assets/"+name+"?v=8","same-origin")).text(),read("assets/"+name));
+ }
+ for(const {path} of Object.values(photos)){
+  const image=await (await w.get(path,"no-cors")).arrayBuffer();
+  assert.deepEqual(Buffer.from(image),readFileSync(join(__dirname,path)));
  }
  assert.equal(w.state.fetches,before);
  assert.equal(await w.get("/other/"),undefined);

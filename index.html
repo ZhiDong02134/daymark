@@ -10,10 +10,10 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-<link rel="stylesheet" href="./assets/daymark.css?v=7">
-<script defer src="./assets/trip-nyc.js?v=7"></script>
-<script defer src="./assets/model.js?v=7"></script>
-<script defer src="./assets/app.js?v=7"></script>
+<link rel="stylesheet" href="./assets/daymark.css?v=8">
+<script defer src="./assets/trip-nyc.js?v=8"></script>
+<script defer src="./assets/model.js?v=8"></script>
+<script defer src="./assets/app.js?v=8"></script>
 </head>
 <body>
 <div id="daymark" class="dm-shell">
@@ -85,8 +85,14 @@
     <div id="dm-file-panel" hidden>
       <p>Load a trip JSON file or edit it below. Saving replaces the itinerary on this device.</p>
       <div class="dm-actions">
-        <label class="dm-button dm-quiet dm-file">Open JSON file<input id="dm-import" type="file" accept=".json,application/json"></label>
+        <button type="button" class="dm-button dm-quiet" data-dm="copy-trip"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-copy"/></svg>Copy trip JSON</button>
         <button type="button" class="dm-button dm-quiet" data-dm="export">Export current trip</button>
+        <label class="dm-button dm-quiet dm-file">Open JSON file<input id="dm-import" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="dm-copy-trip-status" role="status"></p>
+      <div id="dm-copy-trip-panel" hidden>
+        <label for="dm-copy-trip-text" class="dm-meta">Saved trip JSON</label>
+        <textarea id="dm-copy-trip-text" rows="6" readonly spellcheck="false" wrap="off"></textarea>
       </div>
       <details class="dm-format">
         <summary>Trip file format</summary>

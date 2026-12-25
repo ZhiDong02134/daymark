@@ -104,6 +104,7 @@ function checkGuide(guide,path) {
   if (guide===undefined) return;
   checkObject(guide,path);
   for (const field of ["hours","cost","entry","prepare","headsUp","backup"]) checkText(guide[field],path+"."+field,450,true);
+  if (guide.photo!==undefined) checkId(guide.photo,path+".photo");
   if (guide.steps!==undefined) {
     assertValue(Array.isArray(guide.steps) && guide.steps.length<=6,path+".steps","use up to six steps");
     guide.steps.forEach((step,index)=>checkText(step,path+".steps["+index+"]",400));

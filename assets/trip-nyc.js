@@ -1,4 +1,38 @@
 "use strict";
+const itineraryPhotos={
+  "grand-central": {
+    path:"./assets/photos/grand-central.webp",width:768,height:734,
+    caption:"Grand Central Main Concourse",
+    alt:"People cross the concourse below the turquoise constellation ceiling and tall arched windows.",
+    credit:"D. Benjamin Miller",
+    source:"https://commons.wikimedia.org/wiki/File:Main_Concourse,_Grand_Central_Terminal,_August_30,_2024_-_001.jpg",
+    license:"CC0 1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "temple-of-dendur": {
+    path:"./assets/photos/temple-of-dendur.webp",width:768,height:512,
+    caption:"The Temple of Dendur in Gallery 131 at The Met",
+    alt:"The temple’s stone gateway and columns stand beside the gallery’s sloping glass wall.",
+    credit:"颐园居",
+    source:"https://commons.wikimedia.org/wiki/File:Dendur_Temple_in_Metropolitan_Museum_of_Art_20240523.jpg",
+    license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/"
+  },
+  "brooklyn-bridge": {
+    path:"./assets/photos/brooklyn-bridge.webp",width:768,height:400,
+    caption:"Brooklyn Bridge from Brooklyn Bridge Park",
+    alt:"The bridge’s stone tower and cables span the East River in front of the Lower Manhattan skyline.",
+    credit:"Jakub Hałun",
+    source:"https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_view_from_Brooklyn_Bridge_Park,_New_York_City,_20231002_0909_1574.jpg",
+    license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/"
+  },
+  "oculus": {
+    path:"./assets/photos/oculus.webp",width:768,height:512,
+    caption:"Inside the Oculus at the World Trade Center",
+    alt:"A black-and-white view of the ribbed ceiling rising over the Oculus concourse and balconies.",
+    credit:"Elijah Lubetkin",
+    source:"https://commons.wikimedia.org/wiki/File:Oculus_World_Trade_Center-New_York_City.jpg",
+    license:"CC0 1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+};
 const defaultTrip={
   "version": 1,
   "title": "Three days in New York City",
@@ -36,6 +70,7 @@ const defaultTrip={
           "note": "Start indoors with the Main Concourse ceiling and information-booth clock. The terminal is open daily 5:15 a.m.–2 a.m. Shops and restaurants set their own holiday hours.",
           "source": "https://grandcentralterminal.com/visit/",
           "guide": {
+            "photo": "grand-central",
             "hours": "Daily, 5:15 a.m.–2 a.m.",
             "cost": "Free to enter.",
             "entry": "89 E 42nd St at Park Avenue. From the station, follow signs for Main Concourse.",
@@ -337,6 +372,7 @@ const defaultTrip={
             "note": "Start indoors with the Main Concourse ceiling and information-booth clock. The terminal is open daily 5:15 a.m.–2 a.m. Shops and restaurants set their own holiday hours.",
             "source": "https://grandcentralterminal.com/visit/",
             "guide": {
+              "photo": "grand-central",
               "hours": "Daily, 5:15 a.m.–2 a.m.",
               "cost": "Free to enter.",
               "entry": "89 E 42nd St at Park Avenue. From the station, follow signs for Main Concourse.",
@@ -519,6 +555,7 @@ const defaultTrip={
           "note": "Great Hall admissions, then Gallery 131 on Floor 1.",
           "source": "https://www.metmuseum.org/plan-your-visit",
           "guide": {
+            "photo": "temple-of-dendur",
             "hours": "Saturday, 10 a.m.–9 p.m. Closed on Christmas Day.",
             "cost": "Adults $30 general admission. Pay what you wish for NY State residents and NY, NJ and CT students with eligible ID.",
             "entry": "1000 Fifth Ave at 82nd Street. Step-free access via Fifth Avenue at 81st Street or the garage entrance at 80th Street.",
@@ -784,6 +821,7 @@ const defaultTrip={
             "note": "Great Hall admissions, then Gallery 131 on Floor 1.",
             "source": "https://www.metmuseum.org/plan-your-visit",
             "guide": {
+              "photo": "temple-of-dendur",
               "hours": "Saturday, 10 a.m.–9 p.m. Closed on Christmas Day.",
               "cost": "Adults $30 general admission. Pay what you wish for NY State residents and NY, NJ and CT students with eligible ID.",
               "entry": "1000 Fifth Ave at 82nd Street. Step-free access via Fifth Avenue at 81st Street or the garage entrance at 80th Street.",
@@ -1169,6 +1207,7 @@ const defaultTrip={
           "note": "The Manhattan pedestrian entrance is on Centre Street near Brooklyn Bridge–City Hall. Allow 35–55 minutes for the walk and photos. If wind or rain picks up, check MTA for a subway route toward High Street or York Street instead.",
           "source": "https://brooklynbridgepark.org/places-to-see/brooklyn-bridge/",
           "guide": {
+            "photo": "brooklyn-bridge",
             "hours": "The visit is planned for daylight. Check current conditions before walking.",
             "cost": "Free to walk. MTA subway alternative: $3 base fare for most riders.",
             "entry": "Manhattan pedestrian access is on Centre Street near Brooklyn Bridge–City Hall.",
@@ -1449,6 +1488,7 @@ const defaultTrip={
             "address": "Oculus, World Trade Center, 50 Church St, New York, NY 10007",
             "note": "Use the WTC concourse for a sheltered start.",
             "guide": {
+              "photo": "oculus",
               "hours": "Retail posts Sunday hours starting at 11 a.m.; shop hours vary.",
               "cost": "Free to walk through the public concourse.",
               "entry": "Oculus, World Trade Center. Use the Church Street entrance or follow the WTC transit signs underground.",
