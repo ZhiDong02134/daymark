@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#10161e">
-<meta name="apple-mobile-web-app-title" content="Daymark">
+<meta name="apple-mobile-web-app-title" content="沿途小记">
 <meta name="description" content="A personal day-by-day travel itinerary.">
-<title>Daymark itinerary</title>
+<title>沿途小记 · Travel itinerary</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-<link rel="stylesheet" href="./assets/daymark.css?v=6">
-<script defer src="./assets/trip-nyc.js?v=6"></script>
-<script defer src="./assets/model.js?v=6"></script>
-<script defer src="./assets/app.js?v=6"></script>
+<link rel="stylesheet" href="./assets/daymark.css?v=7">
+<script defer src="./assets/trip-nyc.js?v=7"></script>
+<script defer src="./assets/model.js?v=7"></script>
+<script defer src="./assets/app.js?v=7"></script>
 </head>
 <body>
 <div id="daymark" class="dm-shell">
@@ -39,7 +39,10 @@
   </svg>
   <a class="dm-skip" href="#dm-view">Skip to itinerary</a>
   <header class="dm-header">
-    <div class="dm-brand"><span class="dm-mark"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-mark"/></svg></span>Daymark</div>
+    <div class="dm-brand">
+      <span class="dm-mark"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-mark"/></svg></span>
+      <span class="dm-brand-copy"><span lang="zh-Hans">沿途小记</span><span class="dm-brand-caption">Travel itinerary</span></span>
+    </div>
     <nav class="dm-nav" aria-label="Itinerary views">
       <a href="?tab=today" data-dm="tab" data-value="today"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-today"/></svg></span><span>Today</span></a>
       <a href="?tab=days" data-dm="tab" data-value="days"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-days"/></svg></span><span>Days</span></a>
@@ -99,7 +102,7 @@
     </div>
     </div>
   </dialog>
-  <noscript>Daymark requires JavaScript to show your itinerary.</noscript>
+  <noscript>Enable JavaScript to show your itinerary.</noscript>
 </div>
 
 </body>

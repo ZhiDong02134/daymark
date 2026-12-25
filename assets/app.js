@@ -443,7 +443,7 @@ function exportTrip() {
   const url=URL.createObjectURL(file);
   const anchor=document.createElement("a");
   anchor.href=url;
-  anchor.download="daymark-trip.json";
+  anchor.download="travel-itinerary.json";
   anchor.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
   showFileMessage("If the download is blocked, copy the trip JSON displayed above.");

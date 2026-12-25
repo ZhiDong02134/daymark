@@ -1,6 +1,6 @@
-# Daymark itinerary
+# 沿途小记 · Travel itinerary
 
-Daymark is a buildless web app for one personal trip. It opens with a three-day New York City itinerary for December 25–27, 2026. The itinerary links to official hours and service information. Its suggested times are flexible.
+沿途小记 is a buildless web app for one personal trip. It opens with a three-day New York City itinerary for December 25–27, 2026. The itinerary links to official hours and service information. Its suggested times are flexible.
 
 Today shows the current or upcoming stop, time left, and what comes next. Days shows the planned hours and a first action for each stop. Full stop guides include offline directions, preparation, numbered steps, and alternatives. Every day has a main and indoor route through the evening. Search indexes both routes. The Plan checklist is saved on the device.
 
@@ -12,9 +12,9 @@ Open `index.html` for a quick look. For reliable saving and the installable offl
 
     python3 -m http.server 8080 --bind 127.0.0.1
 
-Open http://localhost:8080/. To use Daymark on a phone, use HTTPS static hosting. In iPhone Safari, use **Share → Add to Home Screen** and keep **Open as Web App** enabled if that option is shown. Open the installed app online and wait for **Offline copy ready** before using it offline. Maps and official venue links open external apps or sites.
+Open http://localhost:8080/. To use the app on a phone, use HTTPS static hosting. In iPhone Safari, use **Share → Add to Home Screen** and keep **Open as Web App** enabled if that option is shown. Open the installed app online and wait for **Offline copy ready** before using it offline. Maps and official venue links open external apps or sites.
 
-While online, Daymark checks for updates when it opens, when it returns to the foreground, and periodically while in use. It reloads the current page once the new offline copy is ready and any open dialog is closed.
+While online, the app checks for updates when it opens, when it returns to the foreground, and periodically while in use. It reloads the current page once the new offline copy is ready and any open dialog is closed.
 
 ## Make it yours
 

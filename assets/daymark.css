@@ -52,6 +52,9 @@ html:has(#dm-dialog[open]) { overflow: hidden; }
 .dm-header,.dm-brand,.dm-intro-meta,.dm-actions,.dm-day-heading,.dm-dialog-head { display: flex; align-items: center; gap: .65rem; }
 .dm-header { justify-content: space-between; flex-wrap: wrap; padding-block: .25rem .8rem; border-bottom: 1px solid var(--dm-border); }
 .dm-brand { font-size: 1.14rem; font-weight: 775; letter-spacing: -.04em; white-space: nowrap; }
+.dm-brand-copy { display: grid; gap: .12rem; line-height: 1.15; }
+.dm-brand-copy [lang] { letter-spacing: .045em; }
+.dm-brand-caption { color: var(--dm-muted); font-size: .75rem; font-weight: 620; letter-spacing: 0; }
 .dm-trip-file { white-space: nowrap; }
 .dm-mark { display: grid; place-items: center; inline-size: 2.1rem; block-size: 2.1rem; color: var(--dm-accent-ink); background: var(--dm-accent); border-radius: .63rem; }
 .dm-mark .dm-icon { inline-size: 1.42rem; block-size: 1.42rem; }

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Daymark itinerary",
-  "short_name": "Daymark",
+  "name": "沿途小记 · Travel itinerary",
+  "short_name": "沿途小记",
   "description": "A day-by-day itinerary with offline stop guides and indoor routes.",
   "start_url": "./?tab=today",
   "scope": "./",
