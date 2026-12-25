@@ -5,8 +5,11 @@ const byId=name=>root.querySelector("#dm-"+name);
 const view=byId("view");
 const editor=byId("editor");
 const dialog=byId("dialog");
+const navigation=root.querySelector(".dm-nav");
 const standalone=window.parent===window;
 const canRoute=standalone && /^(https?:|file:)$/.test(location.protocol);
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const mapProvider=/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1) ? "apple" : "google";
 let trip=validateTrip(defaultTrip);
 let builtIn=true;
 let tab="today";
@@ -17,6 +20,10 @@ let indoorDays=new Set();
 let completedChecks=new Set();
 let addressText="";
 let sessionOnlyTrip=false;
+let dialogTrigger=null;
+let returnToStop="";
+let activeTransition=null;
+let noticeTimer;
 const htmlEscape=text=>String(text ?? "").replace(/[&<>"']/g,ch=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
@@ -33,12 +40,7 @@ function readRoute() {
 
 function updateRoute(action="pushState") {
   if (!canRoute) return;
-  const url=new URL(location.href);
-  url.searchParams.set("tab",tab);
-  if (dayId) url.searchParams.set("day",dayId);
-  else url.searchParams.delete("day");
-  if (dayId && routeOverride) url.searchParams.set("route",routeOverride);
-  else url.searchParams.delete("route");
+  const url=tabUrl(tab);
   if (url.href!==location.href) {
     try { history[action](null,"",url); } catch {}
   }
@@ -46,8 +48,9 @@ function updateRoute(action="pushState") {
 
 function notify(message) {
   const output=byId("notice");
-  output.hidden=!message;
   output.textContent=message;
+  clearTimeout(noticeTimer);
+  if (message) noticeTimer=setTimeout(()=>{ output.textContent=""; },6500);
 }
 
 function showFileMessage(message,error=false) {
@@ -86,22 +89,34 @@ function restore() {
   } catch { notify("The saved trip could not be opened. Import a backup from Trip file."); }
 }
 
-function button(label,action,value="",kind="quiet",attrs="") {
-  return '<button type="button" class="dm-button dm-'+kind+'" data-dm="'+action+'" data-value="'+htmlEscape(value)+'" '+attrs+'>'+htmlEscape(label)+'</button>';
+function icon(name) {
+  return '<svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-'+name+'"/></svg>';
 }
 
-function link(url,label) {
-  return '<a class="dm-button dm-quiet" href="'+htmlEscape(url)+'" target="_blank" rel="noopener noreferrer">'+htmlEscape(label)+'</a>';
+function button(label,action,value="",kind="quiet",attrs="",glyph="") {
+  return '<button type="button" class="dm-button dm-'+kind+'" data-dm="'+action+'" data-value="'+htmlEscape(value)+'" '+attrs+'>'+
+    (glyph ? icon(glyph) : "")+htmlEscape(label)+'</button>';
+}
+
+function iconButton(label,action,value,glyph,disabled=false) {
+  return button("",action,value,"quiet dm-icon-button",'aria-label="'+label+'" title="'+label+'"'+(disabled ? " disabled" : ""),glyph);
+}
+
+function link(url,label,kind="text",glyph="external") {
+  return '<a class="dm-button dm-'+kind+'" href="'+htmlEscape(url)+'" target="_blank" rel="noopener noreferrer">'+
+    htmlEscape(label)+icon(glyph)+'</a>';
 }
 
 function referenceLinks(sources) {
-  return sources?.length ? '<div class="dm-actions">'+sources.map(({url,label})=>link(url,label)).join("")+'</div>' : "";
+  return sources?.length ? '<div class="dm-references">'+sources.map(({url,label})=>link(url,label)).join("")+'</div>' : "";
 }
 
 function dayGuidance(day) {
   if (!day.note && !day.links?.length) return "";
   const note=day.note ? '<p>'+htmlEscape(day.note)+'</p>' : "";
-  return '<section class="dm-day-note" aria-label="Day notes">'+note+referenceLinks(day.links)+'</section>';
+  const open=day.id==="christmas-midtown" && !isIndoor(day) ? " open" : "";
+  return '<details class="dm-day-note"'+open+'><summary>Day notes and conditions'+icon("down")+
+    '</summary><div class="dm-day-note-body">'+note+referenceLinks(day.links)+'</div></details>';
 }
 
 function isIndoor(day) {
@@ -116,20 +131,24 @@ function currentStops(day) {
 function routeSwitcher(day) {
   if (!day.indoor) return "";
   const inside=isIndoor(day);
-  const main=button("Main route","route","main","quiet",'aria-pressed="'+!inside+'"');
-  const indoor=button("Indoor route","route","indoor","quiet",'aria-pressed="'+inside+'"');
+  const main=button("Main route","route","main","quiet",'aria-pressed="'+!inside+'"',"main");
+  const indoor=button("Indoor route","route","indoor","quiet",'aria-pressed="'+inside+'"',"indoor");
   const note=inside ? '<p class="dm-sub">'+htmlEscape(day.indoor.note)+'</p>' : "";
-  return '<section class="dm-route" aria-label="Route options"><div class="dm-actions">'+main+indoor+'</div>'+note+'</section>';
+  return '<section class="dm-route" aria-label="Route options"><div class="dm-route-options">'+main+indoor+'</div>'+note+'</section>';
 }
 
 function placeActions(stop,key) {
-  const map=mapLink(stop);
+  const map=mapLink(stop,mapProvider);
   const items=[
-    stop.address ? button("Show address","address",key) : "",
-    map ? link(map,"Open map") : "",
+    stop.address ? button("Show address","address",key,"quiet","", "pin") : "",
+    map ? link(map,"Open map","quiet","map") : "",
     stop.source && !stop.guide?.links?.length ? link(stop.source,"Official info") : ""
   ];
   return items.some(Boolean) ? '<div class="dm-actions">'+items.join("")+'</div>' : "";
+}
+
+function stopTime(instant,zone,dayZone) {
+  return dateFormat(zone,zone===dayZone ? "wall" : "time").format(Date.parse(instant));
 }
 
 function schedule(day,items,now) {
@@ -137,28 +156,36 @@ function schedule(day,items,now) {
   const active=summary(day,items,now);
   const rows=items.map((stop,index)=>{
     const zone=stop.zone ?? day.zone;
-    const start=stop.start ? asTime(stop.start,zone) : "Any time";
+    const start=stop.start ? stopTime(stop.start,zone,day.zone) : "Any time";
     const endZone=stop.endZone ?? zone;
-    const end=stop.end ? '<p class="dm-time">Until '+htmlEscape(asTime(stop.end,endZone))+
-      (localDate(Date.parse(stop.end),endZone)!==localDate(Date.parse(stop.start),zone) ? " · "+htmlEscape(asDay(localDate(Date.parse(stop.end),endZone),"short")) : "")+"</p>" : "";
+    const end=stop.end ? ' – '+stopTime(stop.end,endZone,day.zone)+
+      (localDate(Date.parse(stop.end),endZone)!==localDate(Date.parse(stop.start),zone) ? " · "+asDay(localDate(Date.parse(stop.end),endZone),"short") : "") : "";
     const current=active.label==="In progress" && active.stop===stop;
-    const badge=current ? "Now" : stop.alternate ? "Fallback" : stop.kind==="fixed" ? "Fixed time" : "";
+    const badge=stop.alternate ? "Fallback" : stop.kind==="fixed" ? "Fixed time" : "";
     const details=stop.guide || stop.note || stop.source || stop.address || stop.map;
     const previous=items[index-1];
-    const directions=directionsLink(previous,stop);
+    const directions=directionsLink(previous,stop,mapProvider);
     const modes={walking:"Walk",transit:"Transit",inside:"On site"};
     const leg=stop.leg ? '<div class="dm-leg">'+
-      '<p class="dm-meta">'+modes[stop.leg.mode]+' · '+htmlEscape(stop.leg.time)+'</p>'+
+      '<p class="dm-leg-title">'+icon(stop.leg.mode==="inside" ? "indoor" : "main")+modes[stop.leg.mode]+' · '+htmlEscape(stop.leg.time)+'</p>'+
       '<p class="dm-sub">'+htmlEscape(stop.leg.note)+'</p>'+
-      (directions ? link(directions,"Directions from previous stop") : "")+'</div>' : "";
+      (directions ? link(directions,"Directions from previous stop","text","map") : "")+'</div>' : "";
     const firstStep=stop.guide?.steps?.[0];
-    return '<li class="'+(current ? "dm-current-stop" : "")+'">'+leg+'<div class="dm-stop-row"><div><p class="dm-time">'+htmlEscape(start)+'</p>'+end+
-      '</div><div><div class="dm-stop-head"><h3>'+htmlEscape(stop.title)+'</h3>'+(badge ? '<span class="dm-badge">'+badge+'</span>' : "")+'</div>'+
+    return '<li data-stop="'+htmlEscape(stop.id)+'" class="'+(current ? "dm-current-stop" : "")+'">'+leg+
+      '<article class="dm-stop-row"><div class="dm-stop-meta"><p class="dm-time">'+htmlEscape(start+end)+'</p><span class="dm-badge" data-label="'+badge+'"'+
+      (current || badge ? "" : " hidden")+'>'+(current ? "Now" : badge)+'</span></div><h4 class="dm-stop-head">'+htmlEscape(stop.title)+'</h4>'+
       (stop.address ? '<p class="dm-sub">'+htmlEscape(stop.address)+'</p>' : "")+
       (firstStep ? '<p class="dm-first-step"><strong>Start here.</strong> '+htmlEscape(firstStep)+'</p>' : "")+
-      (details ? '<div class="dm-actions">'+button("Stop guide","guide",stop.id,"quiet",'aria-haspopup="dialog"')+'</div>' : "")+'</div></div></li>';
+      (details ? '<div class="dm-actions">'+button("Stop guide","guide",stop.id,"text",'aria-haspopup="dialog" aria-label="Stop guide for '+htmlEscape(stop.title)+'"',"next")+'</div>' : "")+'</article></li>';
   });
-  return '<section class="dm-timeline" aria-label="Schedule"><h2>Schedule</h2><ol>'+rows.join("")+'</ol></section>';
+  const periods=schedulePeriods(day,items);
+  const jumps=periods.length>1 ? '<nav class="dm-period-links" aria-label="Jump to time of day">'+
+    periods.map(({title},index)=>button(title,"period",String(index))).join("")+'</nav>' : "";
+  const grouped=periods.map(({title,index},group)=>'<section class="dm-period" aria-labelledby="dm-period-'+group+'">'+
+    '<h3 id="dm-period-'+group+'" tabindex="-1">'+htmlEscape(title)+'</h3><ol class="dm-period-list" role="list" start="'+(index+1)+'">'+
+    rows.slice(index,periods[group+1]?.index).join("")+'</ol></section>').join("");
+  return '<section class="dm-timeline" aria-label="Schedule"><header class="dm-timeline-header"><h2>Schedule</h2><p class="dm-meta">'+items.length+
+    (items.length===1 ? " stop" : " stops")+'</p></header>'+jumps+grouped+'</section>';
 }
 
 function fallback(day,on) {
@@ -179,7 +206,7 @@ function today(day,items,now) {
   const stop=result.stop;
   const zone=stop?.zone ?? day.zone;
   const title=stop ? stop.title : day.title;
-  const time=stop?.start ? asTime(stop.start,zone)+(stop.end ? " to "+asTime(stop.end,stop.endZone ?? zone) : "") : "";
+  const time=stop?.start ? timeRange(stop.start,zone,stop.end,stop.endZone ?? zone) : "";
   const deadline=stop?.leaveBy ? asTime(stop.leaveBy,zone) : "";
   const clock=localDate(now,day.zone)===day.date
     ? "Local time · "+dateFormat(day.zone,"time").format(now)+
@@ -190,49 +217,66 @@ function today(day,items,now) {
     (now-Date.parse(stop.start))+'" aria-label="Scheduled stop progress"></progress><span>'+Math.ceil((Date.parse(stop.end)-now)/60000)+' min left</span></div>' : "";
   const following=stop ? items.slice(items.indexOf(stop)+1).find(item=>item.start && Date.parse(item.start)>=now) : null;
   const tomorrow=result.label==="Day complete" ? trip.days[trip.days.indexOf(day)+1] : null;
-  const next=following ? '<p class="dm-next">Next '+htmlEscape(asTime(following.start,following.zone ?? day.zone))+' · '+htmlEscape(following.title)+'</p>' :
-    tomorrow ? '<p class="dm-next">Tomorrow · '+htmlEscape(tomorrow.title)+'</p>' : "";
-  return '<section class="dm-main-card" aria-label="'+htmlEscape(result.label)+'"><p class="dm-meta">'+htmlEscape(result.label)+'</p>'+
+  const next=following ? 'Next '+stopTime(following.start,following.zone ?? day.zone,day.zone)+' · '+following.title : tomorrow ? 'Tomorrow · '+tomorrow.title : "";
+  return '<section class="dm-main-card" aria-label="'+htmlEscape(result.label)+'"><div class="dm-card-top"><p class="dm-meta">'+htmlEscape(result.label)+'</p>'+
+    (clock ? '<p class="dm-clock">'+htmlEscape(clock)+'</p>' : "")+'</div>'+
     '<h2>'+htmlEscape(title)+'</h2>'+
     (time ? '<p class="dm-time">'+htmlEscape(time)+'</p>' : "")+
     (deadline ? '<p class="dm-leave">Leave by '+htmlEscape(deadline)+
       (Date.parse(stop.leaveBy)<now && now<Date.parse(stop.start) ? " · time passed" : "")+'</p>' : "")+
-    progress+(clock ? '<p class="dm-clock">'+htmlEscape(clock)+'</p>' : "")+
-    next+(stop ? '<div class="dm-actions">'+button("Stop guide","guide",stop.id,"primary",'aria-haspopup="dialog"')+
-      (stop.address ? button("Show address","address",stop.id) : "")+'</div>' : "")+
+    progress+(stop ? '<div class="dm-actions">'+button("Stop guide","guide",stop.id,"primary",'aria-haspopup="dialog"',"next")+
+      (stop.address ? button("Show address","address",stop.id,"quiet","","pin") : "")+'</div>' : "")+
+    (next ? '<p class="dm-next">'+icon("next")+'<span>'+htmlEscape(next)+'</span></p>' : "")+
     (stop?.note ? '<p class="dm-today-note">'+htmlEscape(stop.note)+'</p>' : "")+'</section>';
 }
 
 function dayRail(current,now) {
-  const days=trip.days.map((day,index)=>{
+  const days=trip.days.map(day=>{
     const currentDay=day.id===current.id;
     const date=day.date===localDate(now,day.zone) ? "Today" : asDay(day.date,"short");
     return '<button type="button" class="dm-day-chip" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
-      (currentDay ? ' aria-current="date"' : "")+'><span class="dm-meta">Day '+(index+1)+' · '+htmlEscape(date)+'</span><strong>'+htmlEscape(day.title)+'</strong></button>';
+      (currentDay ? ' aria-current="date"' : "")+'><span class="dm-meta">'+htmlEscape(date)+'</span><strong>'+htmlEscape(day.shortTitle ?? day.title)+
+      '</strong></button>';
   });
-  return '<nav class="dm-day-rail" aria-label="Jump to day">'+days.join("")+'</nav>';
+  return '<nav class="dm-day-rail" aria-label="Jump to day"'+(days.length>3 ? ' data-many' : "")+'>'+days.join("")+'</nav>';
 }
 
 function planView() {
   if (!trip.checks?.length) return '<section class="dm-card"><h2>Before you go</h2><p>This trip has no checklist.</p></section>';
   const checks=trip.checks.map(check=>{
     const done=completedChecks.has(check.id);
-    return '<li><div><h3>'+htmlEscape(check.title)+'</h3>'+(check.note ? '<p class="dm-sub">'+htmlEscape(check.note)+'</p>' : "")+
-      referenceLinks(check.links)+'</div>'+button(done ? "Done" : "Mark done","check",check.id,done ? "primary" : "quiet",'aria-pressed="'+done+'"')+'</li>';
+    const body=check.note ? '<p class="dm-sub">'+htmlEscape(check.note)+'</p>' : "";
+    return '<li><label class="dm-plan-choice"><input type="checkbox" data-dm="check" data-value="'+htmlEscape(check.id)+'"'+(done ? ' checked' : '')+
+      '><span>'+htmlEscape(check.title)+'</span></label><div class="dm-plan-item-body">'+body+referenceLinks(check.links)+'</div></li>';
   });
   return '<section class="dm-card dm-plan"><header><h2>Before you go</h2><p class="dm-meta">'+completedChecks.size+' of '+trip.checks.length+
-    ' complete</p></header><ul>'+checks.join("")+'</ul></section>';
+    ' complete</p></header><progress aria-label="Checklist progress" value="'+completedChecks.size+'" max="'+trip.checks.length+
+    '"></progress><ul role="list">'+checks.join("")+'</ul></section>';
 }
 
 function dayList(current) {
   const days=trip.days.map(day=>'<li><button type="button" data-dm="day" data-value="'+htmlEscape(day.id)+'"'+
     (day.id===current.id ? ' aria-current="date"' : "")+'><span class="dm-meta">'+htmlEscape(asDay(day.date,"short"))+
     ' · '+htmlEscape(day.place)+'</span><strong>'+htmlEscape(day.title)+'</strong></button></li>');
-  return '<aside class="dm-day-list" aria-label="Trip days"><h2>Trip days</h2><ol>'+days.join("")+'</ol></aside>';
+  return '<nav class="dm-day-list" aria-label="Trip days"><h2>Trip days</h2><ol role="list">'+days.join("")+'</ol></nav>';
 }
 
 function selectedDay() {
   return trip.days.find(day=>day.id===dayId) ?? chooseDay(trip,Date.now());
+}
+
+function rangeLabel(first,last) {
+  const formatter=dateFormat("UTC","range");
+  return first===last ? formatter.format(Date.parse(first)) : formatter.formatRange
+    ? formatter.formatRange(Date.parse(first),Date.parse(last)) : asDay(first,"short")+" to "+asDay(last);
+}
+
+function tabUrl(nextTab,day=dayId,route=routeOverride) {
+  const url=new URL(location.href);
+  url.searchParams.set("tab",nextTab);
+  if (day) url.searchParams.set("day",day); else url.searchParams.delete("day");
+  if (day && route) url.searchParams.set("route",route); else url.searchParams.delete("route");
+  return url;
 }
 
 function render(focus=null) {
@@ -244,31 +288,28 @@ function render(focus=null) {
   byId("title").textContent=trip.title;
   const first=trip.days[0].date;
   const last=trip.days.at(-1).date;
-  byId("trip-range").textContent=first===last ? asDay(first) : asDay(first,"short")+" to "+asDay(last);
+  byId("trip-range").textContent=rangeLabel(first,last);
   for(const item of root.querySelectorAll('[data-dm="tab"]')) {
+    if (canRoute) item.href=tabUrl(item.dataset.value);
     if (item.dataset.value===tab) item.setAttribute("aria-current","page");
     else item.removeAttribute("aria-current");
   }
   const plannedHours=scheduleWindow(day,items);
-  const controls='<div class="dm-controls"><div><p class="dm-meta">Day '+(index+1)+' of '+trip.days.length+
-    ' · '+htmlEscape(asDay(day.date,"short"))+' · '+htmlEscape(day.place)+'</p><h2>'+htmlEscape(day.title)+'</h2>'+
-    (plannedHours ? '<p class="dm-schedule-window">Planned hours · '+htmlEscape(plannedHours)+'</p>' : "")+'</div>'+
-    '<div class="dm-actions">'+
-    button("Previous","relative","-1","quiet",index===0 ? "disabled" : "")+
-    button("Next","relative","1","quiet",index===trip.days.length-1 ? "disabled" : "")+
-    (dayId ? button("Jump to today","auto") : "")+
-    (canRoute ? button("Copy day link","share") : "")+'</div></div>';
+  const controls='<div class="dm-day-context"><div class="dm-day-heading"><div class="dm-day-identity"><p class="dm-meta">Day '+(index+1)+
+    ' · '+htmlEscape(day.place)+'</p><h2 tabindex="-1">'+htmlEscape(day.title)+'</h2>'+
+    (plannedHours ? '<p class="dm-schedule-window"><span class="dm-visually-hidden">Planned hours </span><strong>'+htmlEscape(plannedHours)+'</strong></p>' : "")+'</div>'+
+    '<div class="dm-day-tools"'+(trip.days.length<=3 ? ' data-short-trip' : '')+'>'+iconButton("Previous day","relative","-1","previous",index===0)+
+    iconButton("Next day","relative","1","next",index===trip.days.length-1)+
+    (canRoute ? iconButton("Share day","share","","share") : "")+'</div>'+
+    (dayId && day.id!==chooseDay(trip,now).id ? button("Jump to today","auto","","text") : "")+'</div>'+routeSwitcher(day)+'</div>';
   const status=tab==="today" ? today(day,items,now) : "";
-  const alternative=isIndoor(day) ? "" : fallback(day,on);
-  const content=routeSwitcher(day)+dayGuidance(day)+schedule(day,items,now);
-  const body=tab==="days"
-    ? '<div class="dm-layout"><div>'+content+'</div><div>'+dayList(day)+
-      (alternative ? '<div style="margin-top:1rem">'+alternative+'</div>' : "")+'</div></div>'
-    : alternative ? '<div class="dm-layout"><div>'+content+'</div>'+alternative+'</div>' : content;
+  const side=(tab==="days" ? dayList(day) : "")+dayGuidance(day)+(isIndoor(day) ? "" : fallback(day,on));
+  const body='<div class="dm-day-panels'+(side ? "" : " dm-single-column")+'">'+status+controls+
+    (side ? '<div class="dm-side">'+side+'</div>' : "")+schedule(day,items,now)+'</div>';
   view.dataset.day=day.id;
   view.dataset.route=isIndoor(day) ? "indoor" : "main";
   view.dataset.tab=tab;
-  view.innerHTML=tab==="plan" ? planView() : dayRail(day,now)+status+controls+body;
+  view.innerHTML=tab==="plan" ? planView() : dayRail(day,now)+body;
   const rail=view.querySelector(".dm-day-rail");
   const selected=rail?.querySelector('[aria-current="date"]');
   if (selected && rail.clientWidth) {
@@ -277,24 +318,45 @@ function render(focus=null) {
     rail.scrollLeft+=bounds.left-railBounds.left+(bounds.width-railBounds.width)/2;
   }
   if (focus) {
+    if (focus.action==="tab") window.scrollTo(0,0);
     const target=[...root.querySelectorAll("[data-dm]")].find(el=>el.dataset.dm===focus.action && el.dataset.value===focus.value &&
       !el.disabled && el.getClientRects().length);
-    if (target) target.focus();
+    if (target) target.focus({preventScroll:true});
     else {
-      const heading=view.querySelector("h2");
+      const heading=view.querySelector("h2") ?? view;
       heading.tabIndex=-1;
-      heading.focus();
+      heading.focus({preventScroll:true});
     }
   }
 }
 
-function openDialog(mode,title) {
+function renderNavigation(focus) {
+  activeTransition?.skipTransition();
+  activeTransition=null;
+  if (reducedMotion.matches || !document.startViewTransition || document.hidden) { render(focus); return; }
+  const transition=document.startViewTransition(()=>{ if (activeTransition===transition) render(focus); });
+  activeTransition=transition;
+  transition.ready.catch(()=>{});
+  transition.finished.then(()=>{ if (activeTransition===transition) activeTransition=null; },()=>{ if (activeTransition===transition) activeTransition=null; });
+}
+
+function syncDialogViewport() {
+  const viewport=window.visualViewport;
+  if (!dialog.open || !viewport || viewport.scale!==1) return;
+  const hiddenHeight=Math.max(0,document.documentElement.clientHeight-viewport.height-viewport.offsetTop);
+  dialog.style.setProperty("--dm-vv-height",viewport.height+"px");
+  dialog.style.setProperty("--dm-vv-bottom",hiddenHeight+"px");
+}
+
+function openDialog(mode,title,focus=byId("dialog-title")) {
+  activeTransition?.skipTransition();
   byId("dialog-title").textContent=title;
-  for (const panel of ["address","file","guide","search"]) byId(panel+"-panel").hidden=mode!==panel;
-  dialog.classList.toggle("dm-guide-sheet",mode==="guide");
+  for (const panel of ["address","file","guide","search","share"]) byId(panel+"-panel").hidden=mode!==panel;
+  dialog.dataset.mode=mode;
   if (!dialog.open) dialog.showModal();
-  dialog.scrollTop=0;
-  byId("dialog-title").focus();
+  byId("dialog-body").scrollTop=0;
+  syncDialogViewport();
+  focus.focus({preventScroll:true});
 }
 
 function findVisibleStop(key) {
@@ -315,21 +377,27 @@ function openGuide(key) {
   const stop=findVisibleStop(key);
   if (!stop) return;
   const guide=stop.guide ?? {};
-  const facts=[["Hours",guide.hours],["Cost",guide.cost],["Where to enter",guide.entry],["Before you go",guide.prepare]];
-  const details=facts.filter(([,content])=>content).map(([label,content])=>'<div><dt>'+label+'</dt><dd>'+htmlEscape(content)+'</dd></div>').join("");
-  const steps=guide.steps?.length ? '<h3>At the stop</h3><ol>'+guide.steps.map(step=>'<li>'+htmlEscape(step)+'</li>').join("")+'</ol>' : "";
+  const facts=[["Where to enter",guide.entry,true],["Hours",guide.hours],["Cost",guide.cost],["Before you go",guide.prepare,true]];
+  const details=facts.filter(([,content])=>content).map(([label,content,wide])=>'<div'+(wide ? ' class="dm-wide-fact"' : '')+
+    '><dt>'+label+'</dt><dd>'+htmlEscape(content)+'</dd></div>').join("");
+  const steps=guide.steps?.length ? '<h3>At the stop</h3><ol class="dm-guide-steps">'+guide.steps.map(step=>'<li>'+htmlEscape(step)+'</li>').join("")+'</ol>' : "";
   const headsUp=guide.headsUp ? '<p class="dm-heads-up">'+htmlEscape(guide.headsUp)+'</p>' : "";
   const backup=guide.backup ? '<div class="dm-guide-backup"><h3>If plans change</h3><p>'+htmlEscape(guide.backup)+'</p></div>' : "";
   const sources=(guide.links?.length || guide.checked) ? '<section class="dm-guide-sources"><h3>Sources'+
     (guide.checked ? ' · checked '+htmlEscape(asDay(guide.checked,"short")) : "")+'</h3>'+referenceLinks(guide.links)+'</section>' : "";
   const items=currentStops(selectedDay());
   const previous=items[items.findIndex(item=>item.id===key)-1];
-  const directions=directionsLink(previous,stop);
-  const leg=stop.leg ? '<h3>Getting there · '+htmlEscape(stop.leg.time)+'</h3><p>'+htmlEscape(stop.leg.note)+'</p>'+
-    (directions ? '<div class="dm-actions">'+link(directions,"Directions from previous stop")+'</div>' : "") : "";
-  byId("guide-panel").innerHTML=(stop.address ? '<p class="dm-sub">'+htmlEscape(stop.address)+'</p>' : "")+
+  const directions=directionsLink(previous,stop,mapProvider);
+  const map=mapLink(stop,mapProvider);
+  const actions=(directions ? link(directions,"Directions","primary","map") : map ? link(map,"Open map","primary","map") : "")+
+    (directions && map ? link(map,"View place","quiet","pin") : "")+
+    (stop.address ? button("Copy address","guide-copy",key,"quiet","","copy") : "")+
+    (stop.source && !guide.links?.length ? link(stop.source,"Official info") : "");
+  const leg=stop.leg ? '<h3>Getting there · '+htmlEscape(stop.leg.time)+'</h3><p>'+htmlEscape(stop.leg.note)+'</p>' : "";
+  byId("guide-panel").innerHTML=(stop.address ? '<p class="dm-guide-place">'+htmlEscape(stop.address)+'</p>' : "")+
+    (actions ? '<div class="dm-actions dm-guide-actions">'+actions+'</div><p id="dm-guide-message" role="status"></p>' : "")+
     (details ? '<dl class="dm-guide-facts">'+details+'</dl>' : "")+leg+steps+headsUp+backup+
-    (!stop.guide && stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+placeActions(stop,key)+sources;
+    (!stop.guide && stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+sources;
   openDialog("guide",stop.title);
 }
 
@@ -337,21 +405,37 @@ function renderSearch() {
   const query=byId("search-query").value.trim();
   const matches=searchStops(trip,query,backups);
   byId("search-results").innerHTML=matches.slice(0,24).map(({day,route,stop})=>'<li><button type="button" data-dm="search-result" data-value="'+
-    htmlEscape([day.id,route,stop.id].join(":"))+'"><strong>'+htmlEscape(stop.title)+'</strong><span class="dm-meta">'+
-    htmlEscape(asDay(day.date,"short"))+' · '+(route==="indoor" ? "Indoor route" : "Main route")+'</span></button></li>').join("");
-  byId("search-status").textContent=query ? (matches.length ? Math.min(24,matches.length)+" of "+matches.length+" matching stops" : "No stops match.") : "";
+    htmlEscape([day.id,route,stop.id].join(":"))+'"><span><strong>'+htmlEscape(stop.title)+'</strong><span class="dm-meta">'+
+    htmlEscape(asDay(day.date,"short"))+' · '+(route==="indoor" ? "Indoor route" : "Main route")+'</span></span>'+icon("next")+'</button></li>').join("");
+  byId("search-status").textContent=query ? (matches.length ? (matches.length>24 ? "Showing 24 of "+matches.length+" stops" :
+    matches.length+(matches.length===1 ? " matching stop" : " matching stops")) : "No stops match. Try a shorter search.") : "";
 }
 
 function openSearch() {
   byId("search-query").value="";
   renderSearch();
-  openDialog("search","Search the itinerary");
-  byId("search-query").focus();
+  openDialog("search","Search the itinerary",byId("search-query"));
 }
 
 async function copyText(value,onDone,onDenied) {
   try { await navigator.clipboard.writeText(value); onDone(); }
   catch { onDenied(); }
+}
+
+async function shareDay() {
+  const day=selectedDay();
+  const route=day.indoor ? (isIndoor(day) ? "indoor" : "main") : null;
+  const url=tabUrl(tab,day.id,route).href;
+  if (navigator.share) {
+    try { await navigator.share({title:day.title,url}); return; }
+    catch (error) { if (error.name==="AbortError") return; }
+  }
+  copyText(url,()=>notify("Day link copied. Trip files stay on this device."),()=>{
+    const field=byId("share-link");
+    field.value=url;
+    openDialog("share","Share day",field);
+    field.select();
+  });
 }
 
 function exportTrip() {
@@ -388,8 +472,16 @@ root.addEventListener("click",event=>{
   const control=event.target.closest("[data-dm]");
   if (!control || !root.contains(control)) return;
   const {dm:action,value}=control.dataset;
+  if (control instanceof HTMLAnchorElement) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+  }
+  if (!dialog.open && ["settings","search","address","guide","share"].includes(action)) dialogTrigger=control;
   switch(action) {
-    case "tab": tab=value; break;
+    case "tab":
+      if (tab===value) { window.scrollTo(0,0); return; }
+      tab=value;
+      break;
     case "day":
       if (dayId!==value) routeOverride=null;
       dayId=value;
@@ -409,7 +501,7 @@ root.addEventListener("click",event=>{
       break;
     }
     case "check":
-      if (completedChecks.has(value)) completedChecks.delete(value); else completedChecks.add(value);
+      if (control.checked) completedChecks.add(value); else completedChecks.delete(value);
       remember();
       render({action,value});
       return;
@@ -423,7 +515,12 @@ root.addEventListener("click",event=>{
       showFileMessage("");
       openDialog("file","Trip file");
       return;
-    case "close": dialog.close(); return;
+    case "period": {
+      const heading=byId("period-"+value);
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:"start",behavior:reducedMotion.matches ? "auto" : "smooth"});
+      return;
+    }
     case "address": openAddress(value); return;
     case "guide": openGuide(value); return;
     case "search": openSearch(); return;
@@ -434,6 +531,7 @@ root.addEventListener("click",event=>{
       tab="days";
       updateRoute();
       render();
+      returnToStop=matchStop;
       openGuide(matchStop);
       return;
     }
@@ -441,27 +539,40 @@ root.addEventListener("click",event=>{
       copyText(addressText,()=>byId("address-message").textContent="Address copied.",
         ()=>byId("address-message").textContent="Select the address above to copy it.");
       return;
-    case "share": {
-      const url=new URL(location.href);
-      const day=selectedDay();
-      url.searchParams.set("tab",tab);
-      url.searchParams.set("day",day.id);
-      if (day.indoor) url.searchParams.set("route",isIndoor(day) ? "indoor" : "main");
-      else url.searchParams.delete("route");
-      copyText(url.href,()=>notify("Day link copied. The itinerary file stays on this device."),
-        ()=>window.prompt("Copy this day link",url.href));
+    case "guide-copy": {
+      const stop=findVisibleStop(value);
+      if (!stop?.address) return;
+      const status=byId("guide-message");
+      copyText(stop.address,()=>{ status.textContent="Address copied."; },()=>openAddress(value));
       return;
     }
+    case "share": shareDay(); return;
     case "draft": editor.value=JSON.stringify(defaultTrip,null,2); showFileMessage("NYC plan loaded in the editor. Select Save trip to apply it."); return;
     case "export": exportTrip(); return;
     case "apply": applyTrip(); return;
     default: return;
   }
   updateRoute();
-  render({action,value});
+  renderNavigation({action,value});
 });
 
 byId("search-query").addEventListener("input",renderSearch);
+if ("ResizeObserver" in window) {
+  new ResizeObserver(()=>{
+    document.documentElement.style.setProperty("--dm-nav-height",navigation.getBoundingClientRect().height+"px");
+  }).observe(navigation);
+}
+window.visualViewport?.addEventListener("resize",syncDialogViewport);
+window.visualViewport?.addEventListener("scroll",syncDialogViewport);
+dialog.addEventListener("close",()=>{
+  dialog.style.removeProperty("--dm-vv-height");
+  dialog.style.removeProperty("--dm-vv-bottom");
+  const match=returnToStop ? view.querySelector('[data-dm="guide"][data-value="'+returnToStop+'"]') : null;
+  if (match) match.focus();
+  else if (dialogTrigger?.isConnected) dialogTrigger.focus({preventScroll:true});
+  returnToStop="";
+  dialogTrigger=null;
+});
 
 byId("import").addEventListener("change",async event=>{
   const file=event.target.files?.[0];
@@ -476,15 +587,32 @@ byId("import").addEventListener("change",async event=>{
   } catch(error) { showFileMessage(error.message,true); }
 });
 
-if (canRoute) window.addEventListener("popstate",()=>{ readRoute(); render(); });
+if (canRoute) window.addEventListener("popstate",()=>{
+  activeTransition?.skipTransition();
+  activeTransition=null;
+  readRoute();
+  render();
+});
 if (standalone) {
   const refreshTime=()=>{
-    if (document.hidden || dialog.open) return;
-    if (!view.contains(document.activeElement)) { render(); return; }
+    if (document.hidden || dialog.open || activeTransition) return;
     const card=view.querySelector(".dm-main-card");
     const day=selectedDay();
-    if (card && !card.contains(document.activeElement) && day.id===view.dataset.day) {
-      card.outerHTML=today(day,currentStops(day),Date.now());
+    if (day.id!==view.dataset.day) {
+      if (!view.contains(document.activeElement)) render();
+      return;
+    }
+    const items=currentStops(day);
+    const now=Date.now();
+    if (card && !card.contains(document.activeElement)) card.outerHTML=today(day,items,now);
+    const state=summary(day,items,now);
+    for (const row of view.querySelectorAll("[data-stop]")) {
+      const current=state.label==="In progress" && row.dataset.stop===state.stop?.id;
+      row.classList.toggle("dm-current-stop",current);
+      const badge=row.querySelector(".dm-badge");
+      const label=current ? "Now" : badge.dataset.label;
+      if (badge.textContent!==label) badge.textContent=label;
+      badge.hidden=!label;
     }
   };
   setInterval(refreshTime,30000);
@@ -494,7 +622,8 @@ if (standalone) {
 function setOffline(text) {
   const status=byId("offline");
   status.hidden=false;
-  status.textContent=text;
+  status.dataset.ready=String(text==="Offline copy ready");
+  if (status.textContent!==text) status.textContent=text;
 }
 
 async function checkOffline() {

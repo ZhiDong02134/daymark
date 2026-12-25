@@ -4,13 +4,15 @@ Daymark is a buildless web app for one personal trip. It opens with a three-day 
 
 Today shows the current or upcoming stop, time left, and what comes next. Days shows the planned hours and a first action for each stop. Full stop guides include offline directions, preparation, numbered steps, and alternatives. Every day has a main and indoor route through the evening. Search indexes both routes. The Plan checklist is saved on the device.
 
+On phones the main views and search stay at the bottom, inside the screen’s safe area. Use the time-of-day shortcuts to jump down the schedule. Stop guides and search open in a sheet with a persistent close control. Share opens the system share sheet when available and falls back to copying a day link. Map links use Apple Maps on iPhone and iPad and Google Maps elsewhere, with any maps explicitly set in a trip file taking precedence for places.
+
 ## Run
 
 Open `index.html` for a quick look. For reliable saving and the installable offline app, run this command from the project folder:
 
     python3 -m http.server 8080 --bind 127.0.0.1
 
-Open http://localhost:8080/. To use Daymark on a phone, use HTTPS static hosting. Open it while connected and wait for **Offline copy ready** before using the browser's Add to Home Screen command. Open the installed app once online, then check it in airplane mode. Maps and official venue links open external apps or sites.
+Open http://localhost:8080/. To use Daymark on a phone, use HTTPS static hosting. In iPhone Safari, use **Share → Add to Home Screen** and keep **Open as Web App** enabled if that option is shown. Open the installed app online and wait for **Offline copy ready** before using it offline. Maps and official venue links open external apps or sites.
 
 While online, Daymark checks for updates when it opens, when it returns to the foreground, and periodically while in use. It reloads the current page once the new offline copy is ready and any open dialog is closed.
 
@@ -22,6 +24,6 @@ Use **Trip file → Open JSON file** or edit the itinerary in the JSON editor. *
 
 ## Verify and maintain
 
-Run `node smoke.cjs` with Node 20 or newer. The test covers input validation, calendar-day selection, DST, travel across time zones, deep links, alternate plans, and simulated service-worker caching.
+Run `node smoke.cjs` with Node 20 or newer. The test covers input validation, calendar-day selection, DST, travel across time zones, deep links, alternate plans, map providers, schedule jump points, and simulated service-worker caching. Check the phone and desktop layouts in Chromium and WebKit, including both motion preferences, keyboard focus, offline use and automatic updates while editing a trip.
 
 `index.html` loads the UI, trip data, and model from `assets/`. `sw.js` and `manifest.webmanifest` provide offline loading and install metadata. Bump the cache version and the asset version queries in both `index.html` and `sw.js` for a new release. The worker controls only the app's exact URL routes and required assets.

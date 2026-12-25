@@ -9,6 +9,7 @@ const defaultTrip={
       "zone": "America/New_York",
       "place": "Midtown Manhattan",
       "title": "Christmas in Midtown",
+      "shortTitle": "Midtown",
       "note": "Plan to finish dinner around 8:40 p.m. Start at Grand Central and save Rockefeller for after dark. The NYC travel advisory runs through Friday. Check the Manhattan forecast and sidewalks before going out. Use the indoor route if needed, and delay travel during severe conditions.",
       "links": [
         {
@@ -495,6 +496,7 @@ const defaultTrip={
       "zone": "America/New_York",
       "place": "Museum Mile, Central Park and Lincoln Square",
       "title": "The Met and Central Park",
+      "shortTitle": "Met & Central Park",
       "note": "Start at The Met near opening. The main route uses Bethesda Terrace, the sneaker design exhibition, Columbus Circle’s 6 p.m. lights, and dinner at Lincoln Square. The indoor route stays at The Met through early evening and finishes on Madison Avenue.",
       "links": [
         {
@@ -1070,6 +1072,7 @@ const defaultTrip={
       "zone": "America/New_York",
       "place": "Lower Manhattan and DUMBO",
       "title": "New York Harbor and DUMBO",
+      "shortTitle": "Harbor & DUMBO",
       "note": "Aim for the 10:30 a.m. ferry and get to Pier 1 before the 4:35 p.m. sunset. The main route stays in Brooklyn for pizza and a short skyline walk after dinner. The indoor route stays at the World Trade Center and Brookfield Place through dinner.",
       "links": [
         {

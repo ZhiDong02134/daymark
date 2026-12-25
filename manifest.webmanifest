@@ -6,8 +6,8 @@
   "start_url": "./?tab=today",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f1724",
-  "theme_color": "#0f1724",
+  "background_color": "#10161e",
+  "theme_color": "#10161e",
   "shortcuts": [
     {"name": "Today", "url": "./?tab=today"},
     {"name": "Trip days", "url": "./?tab=days"},
@@ -24,7 +24,7 @@
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

@@ -14,6 +14,8 @@ function dateFormat(zone, style) {
     const options = {
       parts: {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"},
       time: {hour:"numeric",minute:"2-digit",timeZoneName:"short"},
+      wall: {hour:"numeric",minute:"2-digit"},
+      range: {day:"numeric",month:"short",year:"numeric"},
       date: {weekday:"short",day:"numeric",month:"short",year:"numeric"},
       short: {weekday:"short",day:"numeric",month:"short"}
     };
@@ -31,6 +33,12 @@ const localDate = (epoch,zone) => localMinute(epoch,zone).slice(0,10);
 const asTime = (iso,zone) => dateFormat(zone,"time").format(Date.parse(iso));
 const asDay = (date,style="date") => dateFormat("UTC",style).format(Date.parse(date));
 const cleanTrip = ({version,title,homeZone,days,checks}) => ({version,title,homeZone,days,checks});
+
+function timeRange(start,startZone,end,endZone) {
+  if (!end) return asTime(start,startZone);
+  const first=startZone===endZone ? dateFormat(startZone,"wall").format(Date.parse(start)) : asTime(start,startZone);
+  return first+" – "+asTime(end,endZone);
+}
 
 function assertValue(condition,path,message) {
   if (!condition) throw new Error(path + " — " + message);
@@ -190,6 +198,7 @@ function validateTrip(value) {
     checkZone(day.zone,path+".zone");
     checkText(day.place,path+".place",110);
     checkText(day.title,path+".title",130);
+    checkText(day.shortTitle,path+".shortTitle",45,true);
     checkText(day.note,path+".note",500,true);
     checkReferences(day.links,path+".links");
     const stopIds=checkStops(day.stops,day,path+".stops");
@@ -230,17 +239,27 @@ function getRoute(params,trip,now) {
   return {tab,dayId:day?.id ?? null,route:day?.indoor && ["main","indoor"].includes(route) ? route : null,auto:chooseDay(trip,now).id};
 }
 
-function mapLink(stop) {
+function mapLink(stop,provider="google") {
   if (stop.map) return stop.map;
   if (!stop.address) return "";
+  if (provider==="apple") {
+    const url=new URL("https://maps.apple.com/search");
+    url.search=new URLSearchParams({query:stop.address});
+    return url.href;
+  }
   const url=new URL("https://www.google.com/maps/search/");
   url.search=new URLSearchParams({api:"1",query:stop.address});
   return url.href;
 }
 
-function directionsLink(previous,stop) {
+function directionsLink(previous,stop,provider="google") {
   const origin=previous?.endAddress ?? previous?.address;
   if (!origin || !stop.address || !stop.leg || stop.leg.mode==="inside" || origin===stop.address) return "";
+  if (provider==="apple") {
+    const url=new URL("https://maps.apple.com/directions");
+    url.search=new URLSearchParams({source:origin,destination:stop.address,mode:stop.leg.mode});
+    return url.href;
+  }
   const url=new URL("https://www.google.com/maps/dir/");
   url.search=new URLSearchParams({api:"1",origin,destination:stop.address,travelmode:stop.leg.mode});
   return url.href;
@@ -259,11 +278,25 @@ function scheduleWindow(day,items) {
   const first=items.find(stop=>stop.start);
   if (!first) return "";
   const last=items.reduce((latest,stop)=>Date.parse(stop.end ?? stop.start)>Date.parse(latest.end ?? latest.start) ? stop : latest,first);
-  const start=asTime(first.start,first.zone ?? day.zone);
-  const end=asTime(last.end ?? last.start,last.endZone ?? last.zone ?? day.zone);
+  if (first===last && !first.end) return asTime(first.start,first.zone ?? day.zone);
   const zone=last.endZone ?? last.zone ?? day.zone;
   const endDate=localDate(Date.parse(last.end ?? last.start),zone);
-  return start===end && first===last && !first.end ? start : start+" – "+end+(endDate!==day.date ? " · "+asDay(endDate,"short") : "");
+  return timeRange(first.start,first.zone ?? day.zone,last.end ?? last.start,zone)+(endDate!==day.date ? " · "+asDay(endDate,"short") : "");
+}
+
+function schedulePeriods(day,items) {
+  const periods=[];
+  for (const [index,stop] of items.entries()) {
+    let title="Flexible";
+    if (stop.start) {
+      const local=localMinute(Date.parse(stop.start),day.zone);
+      const date=local.slice(0,10);
+      const hour=Number(local.slice(11,13));
+      title=date!==day.date ? asDay(date,"short") : hour<12 ? "Morning" : hour<17 ? "Afternoon" : "Evening";
+    }
+    if (periods.at(-1)?.title!==title) periods.push({title,index});
+  }
+  return periods;
 }
 
 function nextStop(items,now) {

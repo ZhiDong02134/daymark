@@ -2,54 +2,82 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1724">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#10161e">
+<meta name="apple-mobile-web-app-title" content="Daymark">
 <meta name="description" content="A personal day-by-day travel itinerary.">
 <title>Daymark itinerary</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./assets/daymark.css?v=5">
-<script defer src="./assets/trip-nyc.js?v=5"></script>
-<script defer src="./assets/model.js?v=5"></script>
-<script defer src="./assets/app.js?v=5"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="stylesheet" href="./assets/daymark.css?v=6">
+<script defer src="./assets/trip-nyc.js?v=6"></script>
+<script defer src="./assets/model.js?v=6"></script>
+<script defer src="./assets/app.js?v=6"></script>
 </head>
 <body>
 <div id="daymark" class="dm-shell">
+  <svg class="dm-icon-definitions" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="dm-icon-mark" viewBox="0 0 24 24"><path d="M12 2.8 21.2 12 12 21.2 2.8 12 12 2.8Z"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="dm-icon-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="dm-icon-days" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2.6"/><path d="M7.8 3.5v4m8.4-4v4M3.5 10h17m-12 5h2m3 0h2"/></symbol>
+    <symbol id="dm-icon-plan" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2.6"/><path d="m8 9 1.5 1.5L12 8m2.3 1.5H16m-8 6 1.5 1.5 2.5-2.5m2.3 1.5H16"/></symbol>
+    <symbol id="dm-icon-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="5.8"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="dm-icon-file" viewBox="0 0 24 24"><path d="M7 3.5h6.5L19 9v10a1.5 1.5 0 0 1-1.5 1.5H7A2 2 0 0 1 5 18.5v-13a2 2 0 0 1 2-2Z"/><path d="M13 3.7V9h5.8M8.5 13h7m-7 3.5H13"/></symbol>
+    <symbol id="dm-icon-share" viewBox="0 0 24 24"><path d="M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2m-4 7V3m-4 4 4-4 4 4"/></symbol>
+    <symbol id="dm-icon-main" viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="2"/><circle cx="18" cy="6.5" r="2"/><path d="M8 17.5h6.8a2.8 2.8 0 0 0 0-5.6H9.3a2.7 2.7 0 1 1 0-5.4H16"/></symbol>
+    <symbol id="dm-icon-indoor" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7m-2-1.7V20H5.5V9.3M10 20v-5.2h4V20"/></symbol>
+    <symbol id="dm-icon-pin" viewBox="0 0 24 24"><path d="M18.8 10.2c0 5-6.8 10-6.8 10s-6.8-5-6.8-10a6.8 6.8 0 1 1 13.6 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+    <symbol id="dm-icon-map" viewBox="0 0 24 24"><path d="m4.1 10.5 15.4-6-6 15.4-2.1-7.3-7.3-2.1ZM11.4 12.6l3.9-3.9"/></symbol>
+    <symbol id="dm-icon-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="dm-icon-previous" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="dm-icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="dm-icon-check" viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></symbol>
+    <symbol id="dm-icon-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+    <symbol id="dm-icon-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9m8-1v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 17.5v-10A1.5 1.5 0 0 1 6.5 6H11"/></symbol>
+    <symbol id="dm-icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16"/></symbol>
+  </svg>
+  <a class="dm-skip" href="#dm-view">Skip to itinerary</a>
   <header class="dm-header">
-    <div class="dm-brand"><span class="dm-mark" aria-hidden="true"></span><span>Daymark</span></div>
-    <div class="dm-actions">
-      <button type="button" class="dm-button dm-quiet" data-dm="search" aria-haspopup="dialog">Search</button>
-      <button type="button" class="dm-button dm-quiet" data-dm="settings" aria-haspopup="dialog">Trip file</button>
-    </div>
+    <div class="dm-brand"><span class="dm-mark"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-mark"/></svg></span>Daymark</div>
+    <nav class="dm-nav" aria-label="Itinerary views">
+      <a href="?tab=today" data-dm="tab" data-value="today"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-today"/></svg></span><span>Today</span></a>
+      <a href="?tab=days" data-dm="tab" data-value="days"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-days"/></svg></span><span>Days</span></a>
+      <a href="?tab=plan" data-dm="tab" data-value="plan"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-plan"/></svg></span><span>Plan</span></a>
+      <button type="button" data-dm="search" aria-haspopup="dialog"><span class="dm-nav-icon"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-search"/></svg></span><span>Search</span></button>
+    </nav>
+    <button type="button" class="dm-button dm-quiet dm-trip-file" data-dm="settings" aria-haspopup="dialog"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-file"/></svg>Trip file</button>
   </header>
   <section class="dm-intro" aria-labelledby="dm-title">
-    <div><p class="dm-meta" id="dm-trip-range"></p><h1 id="dm-title"></h1></div>
-    <p class="dm-status" id="dm-offline" role="status" hidden></p>
+    <h1 id="dm-title"></h1>
+    <div class="dm-intro-meta">
+      <p class="dm-meta" id="dm-trip-range"></p>
+      <p class="dm-status" id="dm-offline" role="status" hidden></p>
+    </div>
   </section>
-  <nav class="dm-nav" aria-label="Itinerary views">
-    <button type="button" data-dm="tab" data-value="today">Today</button>
-    <button type="button" data-dm="tab" data-value="days">Days</button>
-    <button type="button" data-dm="tab" data-value="plan">Plan</button>
-  </nav>
-  <main id="dm-view"></main>
-  <p id="dm-notice" class="dm-notice" role="status" hidden></p>
+  <main id="dm-view" tabindex="-1"></main>
+  <p id="dm-notice" class="dm-notice" role="status"></p>
   <dialog id="dm-dialog" aria-labelledby="dm-dialog-title">
     <div class="dm-dialog-head">
       <h2 id="dm-dialog-title" tabindex="-1"></h2>
-      <button type="button" class="dm-button dm-quiet" data-dm="close">Close</button>
+      <form method="dialog"><button type="submit" class="dm-button dm-icon-button dm-quiet" aria-label="Close"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-close"/></svg></button></form>
     </div>
+    <div class="dm-dialog-body" id="dm-dialog-body">
     <div id="dm-address-panel" hidden>
       <p id="dm-address" class="dm-address"></p>
-      <button type="button" class="dm-button dm-primary" data-dm="copy-address">Copy address</button>
+      <button type="button" class="dm-button dm-primary" data-dm="copy-address"><svg class="dm-icon" aria-hidden="true" focusable="false"><use href="#dm-icon-copy"/></svg>Copy address</button>
       <p id="dm-address-message" role="status"></p>
+    </div>
+    <div id="dm-share-panel" hidden>
+      <label for="dm-share-link" class="dm-meta">Day link</label>
+      <input type="url" class="dm-search-input" id="dm-share-link" readonly>
     </div>
     <div id="dm-guide-panel" hidden></div>
     <div id="dm-search-panel" hidden>
-      <label for="dm-search-query">Find a stop, entrance, or route</label>
-      <input id="dm-search-query" class="dm-search-input" type="search" placeholder="Try ‘step-free’ or ‘ferry’" autocomplete="off" maxlength="120">
-      <ul id="dm-search-results" class="dm-search-results"></ul>
+      <label for="dm-search-query" class="dm-visually-hidden">Find a stop, entrance, or route</label>
+      <input id="dm-search-query" class="dm-search-input" type="search" enterkeyhint="search" placeholder="Find a stop, entrance, or route" autocomplete="off" maxlength="120">
       <p id="dm-search-status" class="dm-sub" role="status"></p>
+      <ul id="dm-search-results" class="dm-search-results" role="list"></ul>
     </div>
     <div id="dm-file-panel" hidden>
       <p>Load a trip JSON file or edit it below. Saving replaces the itinerary on this device.</p>
@@ -68,6 +96,7 @@
         <button type="button" class="dm-button dm-primary" data-dm="apply">Save trip</button>
         <button type="button" class="dm-button dm-quiet" data-dm="draft">Load NYC plan in editor</button>
       </div>
+    </div>
     </div>
   </dialog>
   <noscript>Daymark requires JavaScript to show your itinerary.</noscript>
