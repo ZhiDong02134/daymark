@@ -150,11 +150,11 @@ function schedule(day,items,now) {
       '<p class="dm-meta">'+modes[stop.leg.mode]+' · '+htmlEscape(stop.leg.time)+'</p>'+
       '<p class="dm-sub">'+htmlEscape(stop.leg.note)+'</p>'+
       (directions ? link(directions,"Directions from previous stop") : "")+'</div>' : "";
-    const facts=stop.guide ? [stop.guide.hours,stop.guide.cost].filter(Boolean).map(htmlEscape).join(" · ") : "";
+    const firstStep=stop.guide?.steps?.[0];
     return '<li class="'+(current ? "dm-current-stop" : "")+'">'+leg+'<div class="dm-stop-row"><div><p class="dm-time">'+htmlEscape(start)+'</p>'+end+
       '</div><div><div class="dm-stop-head"><h3>'+htmlEscape(stop.title)+'</h3>'+(badge ? '<span class="dm-badge">'+badge+'</span>' : "")+'</div>'+
       (stop.address ? '<p class="dm-sub">'+htmlEscape(stop.address)+'</p>' : "")+
-      (facts ? '<p class="dm-stop-facts">'+facts+'</p>' : "")+
+      (firstStep ? '<p class="dm-first-step"><strong>Start here.</strong> '+htmlEscape(firstStep)+'</p>' : "")+
       (details ? '<div class="dm-actions">'+button("Stop guide","guide",stop.id,"quiet",'aria-haspopup="dialog"')+'</div>' : "")+'</div></div></li>';
   });
   return '<section class="dm-timeline" aria-label="Schedule"><h2>Schedule</h2><ol>'+rows.join("")+'</ol></section>';
@@ -248,8 +248,10 @@ function render(focus=null) {
     if (item.dataset.value===tab) item.setAttribute("aria-current","page");
     else item.removeAttribute("aria-current");
   }
+  const plannedHours=scheduleWindow(day,items);
   const controls='<div class="dm-controls"><div><p class="dm-meta">Day '+(index+1)+' of '+trip.days.length+
-    ' · '+htmlEscape(asDay(day.date,"short"))+' · '+htmlEscape(day.place)+'</p><h2>'+htmlEscape(day.title)+'</h2></div>'+
+    ' · '+htmlEscape(asDay(day.date,"short"))+' · '+htmlEscape(day.place)+'</p><h2>'+htmlEscape(day.title)+'</h2>'+
+    (plannedHours ? '<p class="dm-schedule-window">Planned hours · '+htmlEscape(plannedHours)+'</p>' : "")+'</div>'+
     '<div class="dm-actions">'+
     button("Previous","relative","-1","quiet",index===0 ? "disabled" : "")+
     button("Next","relative","1","quiet",index===trip.days.length-1 ? "disabled" : "")+
@@ -312,10 +314,11 @@ function openGuide(key) {
   const stop=findVisibleStop(key);
   if (!stop) return;
   const guide=stop.guide ?? {};
-  const facts=[["Hours",guide.hours],["Cost",guide.cost],["Where to enter",guide.entry]];
+  const facts=[["Hours",guide.hours],["Cost",guide.cost],["Where to enter",guide.entry],["Before you go",guide.prepare]];
   const details=facts.filter(([,content])=>content).map(([label,content])=>'<div><dt>'+label+'</dt><dd>'+htmlEscape(content)+'</dd></div>').join("");
   const steps=guide.steps?.length ? '<h3>At the stop</h3><ol>'+guide.steps.map(step=>'<li>'+htmlEscape(step)+'</li>').join("")+'</ol>' : "";
   const headsUp=guide.headsUp ? '<p class="dm-heads-up">'+htmlEscape(guide.headsUp)+'</p>' : "";
+  const backup=guide.backup ? '<div class="dm-guide-backup"><h3>If plans change</h3><p>'+htmlEscape(guide.backup)+'</p></div>' : "";
   const sources=(guide.links?.length || guide.checked) ? '<section class="dm-guide-sources"><h3>Sources'+
     (guide.checked ? ' · checked '+htmlEscape(asDay(guide.checked,"short")) : "")+'</h3>'+referenceLinks(guide.links)+'</section>' : "";
   const items=currentStops(selectedDay());
@@ -324,7 +327,7 @@ function openGuide(key) {
   const leg=stop.leg ? '<h3>Getting there · '+htmlEscape(stop.leg.time)+'</h3><p>'+htmlEscape(stop.leg.note)+'</p>'+
     (directions ? '<div class="dm-actions">'+link(directions,"Directions from previous stop")+'</div>' : "") : "";
   byId("guide-panel").innerHTML=(stop.address ? '<p class="dm-sub">'+htmlEscape(stop.address)+'</p>' : "")+
-    (details ? '<dl class="dm-guide-facts">'+details+'</dl>' : "")+leg+steps+headsUp+
+    (details ? '<dl class="dm-guide-facts">'+details+'</dl>' : "")+leg+steps+headsUp+backup+
     (!stop.guide && stop.note ? '<p>'+htmlEscape(stop.note)+'</p>' : "")+placeActions(stop,key)+sources;
   openDialog("guide",stop.title);
 }

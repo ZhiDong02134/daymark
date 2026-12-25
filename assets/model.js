@@ -95,7 +95,7 @@ function checkReferences(references,path) {
 function checkGuide(guide,path) {
   if (guide===undefined) return;
   checkObject(guide,path);
-  for (const field of ["hours","cost","entry","headsUp"]) checkText(guide[field],path+"."+field,450,true);
+  for (const field of ["hours","cost","entry","prepare","headsUp","backup"]) checkText(guide[field],path+"."+field,450,true);
   if (guide.steps!==undefined) {
     assertValue(Array.isArray(guide.steps) && guide.steps.length<=6,path+".steps","use up to six steps");
     guide.steps.forEach((step,index)=>checkText(step,path+".steps["+index+"]",400));
@@ -255,6 +255,17 @@ function timeline(day,backup,indoor=false) {
   return items.sort((a,b)=>sortTime(a)-sortTime(b));
 }
 
+function scheduleWindow(day,items) {
+  const first=items.find(stop=>stop.start);
+  if (!first) return "";
+  const last=items.reduce((latest,stop)=>Date.parse(stop.end ?? stop.start)>Date.parse(latest.end ?? latest.start) ? stop : latest,first);
+  const start=asTime(first.start,first.zone ?? day.zone);
+  const end=asTime(last.end ?? last.start,last.endZone ?? last.zone ?? day.zone);
+  const zone=last.endZone ?? last.zone ?? day.zone;
+  const endDate=localDate(Date.parse(last.end ?? last.start),zone);
+  return start===end && first===last && !first.end ? start : start+" – "+end+(endDate!==day.date ? " · "+asDay(endDate,"short") : "");
+}
+
 function nextStop(items,now) {
   const fixed=items.filter(stop=>stop.kind==="fixed");
   const inProgress=items.find(stop=>stop.end && Date.parse(stop.start)<=now && now<Date.parse(stop.end));
@@ -276,8 +287,10 @@ function searchStops(trip,query,backups=new Set()) {
     const routes=[["main",timeline(day,backups.has(day.id))],["indoor",day.indoor?.stops ?? []]];
     for (const [route,stops] of routes) for (const stop of stops) {
       const {guide,leg}=stop;
-      const fields=[day.title,day.place,stop.title,stop.address,stop.note,leg?.note,guide?.entry,guide?.cost,guide?.hours,guide?.headsUp,...(guide?.steps ?? [])];
-      if (words.every(word=>normalize(fields.join(" ")).includes(word))) matches.push({day,route,stop});
+      const fields=[day.title,day.place,stop.title,stop.address,stop.note,leg?.note,guide?.entry,guide?.cost,guide?.hours,
+        guide?.prepare,guide?.headsUp,guide?.backup,...(guide?.steps ?? [])];
+      const searchable=normalize(fields.join(" "));
+      if (words.every(word=>searchable.includes(word))) matches.push({day,route,stop});
     }
   }
   return matches;

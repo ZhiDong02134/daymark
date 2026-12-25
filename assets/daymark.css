@@ -93,7 +93,9 @@ body { margin: 0; }
 .dm-leg { margin:0 0 .85rem; padding:.45rem .7rem; border-inline-start:.14rem solid var(--dm-border); }
 .dm-leg p { margin:0 !important; }
 .dm-leg a { min-height:2.25rem; margin-top:.35rem; }
-.dm-stop-facts { color:var(--dm-cyan); font-size:.88rem; }
+.dm-schedule-window { color:var(--dm-cyan); font-size:.9rem; margin-top:.25rem; }
+.dm-first-step { color:var(--dm-muted); font-size:.93rem; }
+.dm-first-step strong { color:var(--dm-cyan); }
 .dm-timeline li:last-child,.dm-day-list li:last-child { border-bottom:0; padding-bottom:0; }
 .dm-timeline .dm-time { margin-top:.12rem; color:var(--dm-muted); font-size:.88rem; font-weight:680; font-variant-numeric:tabular-nums; }
 .dm-stop-head { display:flex; align-items:baseline; gap:.4rem; flex-wrap:wrap; }
@@ -108,6 +110,7 @@ body { margin: 0; }
 .dm-shell dialog { max-height:calc(100% - 2rem); width:min(38rem,calc(100% - 1.5rem)); overflow:auto; border:1px solid var(--dm-border); border-radius:.95rem; padding:1rem; color:var(--dm-ink); background:var(--dm-surface); }
 .dm-shell dialog::backdrop { background:rgba(11,24,40,.67); }
 .dm-dialog-head { position:sticky; top:-1rem; z-index:1; padding:.65rem 0; margin:-.65rem 0 .2rem; background:var(--dm-surface); }
+.dm-dialog-head button { flex-shrink:0; }
 .dm-guide-facts { display:grid; gap:.55rem; margin:.6rem 0 1rem; }
 .dm-guide-facts > div { border-bottom:1px solid var(--dm-border); padding:.4rem 0; }
 .dm-guide-facts dt { color:var(--dm-cyan); font-size:.88rem; font-weight:730; }
@@ -117,6 +120,7 @@ body { margin: 0; }
 #dm-guide-panel li { padding:.2rem 0; }
 #dm-guide-panel .dm-actions { margin-top:.55rem; }
 .dm-heads-up { color:var(--dm-warm); margin:.9rem 0 !important; }
+.dm-guide-backup { border-inline-start:.2rem solid var(--dm-warm); padding:0 .75rem; margin:.9rem 0; }
 .dm-guide-sources { margin-top:.8rem; border-top:1px solid var(--dm-border); padding-top:.25rem; }
 .dm-search-input { width:100%; margin:.4rem 0 .75rem; min-height:2.75rem; padding:.4rem .65rem; font:inherit; color:var(--dm-ink); background:var(--dm-bg); border:1px solid var(--dm-border); border-radius:.5rem; }
 .dm-search-results,.dm-plan ul { list-style:none; margin:0; padding:0; }

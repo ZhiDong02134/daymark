@@ -10,7 +10,7 @@ const input={index,core,worker:read("sw.js"),manifest:read("manifest.webmanifest
 const tests=[];
 function check(name,fn){ tests.push([name,fn]); }
 const ctx=vm.createContext({TextEncoder,URL,URLSearchParams});
-const api=vm.runInContext(input.core+"\n({validateTrip,parseTrip,localDate,chooseDay,getRoute,timeline,nextStop,summary,asTime,mapLink,directionsLink,searchStops})",ctx);
+const api=vm.runInContext(input.core+"\n({validateTrip,parseTrip,localDate,chooseDay,getRoute,timeline,nextStop,summary,asTime,mapLink,directionsLink,searchStops,scheduleWindow})",ctx);
 const clone=()=>JSON.parse(JSON.stringify(input.sample));
 const sample=api.parseTrip(JSON.stringify(input.sample));
 const nyc=api.parseTrip(vm.runInNewContext(read("assets/trip-nyc.js")+"\nJSON.stringify(defaultTrip)"));
@@ -39,6 +39,7 @@ check("NYC starts on Christmas Day in New York time and advances to the next loc
      let previousEnd=0;
      for(const [index,stop] of route.entries()) {
        assert.ok(stop.guide.links.length>0);
+       assert.ok(stop.guide.steps.length>=3);
        assert.equal(stop.guide.checked,"2026-12-24");
        assert.equal(api.localDate(Date.parse(stop.start),day.zone),day.date);
        assert.ok(index===0 || stop.leg.note);
@@ -47,6 +48,20 @@ check("NYC starts on Christmas Day in New York time and advances to the next loc
      }
    }
  }
+});
+check("both routes on every NYC day have plans through 8–9 p.m. and Today advances into dinner",()=>{
+ for(const day of nyc.days) {
+   for(const indoor of [false,true]) {
+     const stops=api.timeline(day,false,indoor);
+     const evening=api.summary(day,stops,Date.parse(day.date+"T19:30-05:00"));
+     assert.equal(evening.label,"In progress");
+     assert.match(evening.stop.title,/dinner/i);
+     assert.match(stops.at(-1).end,/T20:\d\d-05:00$/);
+     assert.match(api.scheduleWindow(day,stops),/8:\d\d\sPM\sEST$/);
+   }
+ }
+ const flight=sample.days[2];
+ assert.match(api.scheduleWindow(flight,api.timeline(flight,false)),/11:45\sAM\sGMT\+1.*2:45\sPM\sEDT/);
 });
 check("DST gaps are rejected and both instances of repeated wall time are accepted",()=>{
  const v=clone();
@@ -91,7 +106,7 @@ check("fallback swaps in an untimed stop without mutating source or preserving o
 check("a complete indoor route deep-links independently and preserves the regular route",()=>{
  const day=nyc.days[0];
  const stops=api.timeline(day,false,true);
- assert.deepEqual(Array.from(stops,stop=>stop.id),["grand-central","bar-rocco","radio-city"]);
+ assert.deepEqual(Array.from(stops,stop=>stop.id),["grand-central","bar-rocco","radio-city","boqueria-times-square"]);
  assert.equal(api.timeline(day,false)[2].title,"Bryant Park Holiday Shops");
  const state=api.getRoute(new URLSearchParams("tab=days&day=christmas-midtown&route=indoor"),nyc,april);
  assert.equal(state.route,"indoor");
@@ -108,12 +123,13 @@ check("guide search finds entrance details and transfer links start at a walking
  assert.ok(stepFree.some(match=>match.stop.id==="the-met"));
  const museum=api.searchStops(nyc,"9/11 timed");
  assert.ok(museum.some(match=>match.route==="indoor" && match.stop.id==="memorial-museum"));
+ assert.ok(api.searchStops(nyc,"Madame Tussauds").some(match=>match.route==="indoor" && match.stop.id==="radio-city"));
  const [bridge,market]=nyc.days[2].stops.filter(stop=>["brooklyn-bridge","time-out-market"].includes(stop.id));
  const directions=new URL(api.directionsLink(bridge,market));
  assert.equal(directions.searchParams.get("origin"),bridge.endAddress);
  assert.equal(directions.searchParams.get("destination"),market.address);
  assert.equal(directions.searchParams.get("travelmode"),"walking");
- assert.equal(nyc.checks.length,5);
+ assert.equal(nyc.checks.length,6);
 });
 check("map links encode non-ASCII addresses and map-provider overrides survive import",()=>{
  const address="St Martin’s Place & London";
@@ -140,7 +156,7 @@ function worker(missing="") {
  const caches={open:async()=>({
    async addAll(reqs){const responses=await Promise.all(reqs.map(fetch));reqs.forEach((r,i)=>cache.set(r.url,responses[i]));},
    async match(req){return cache.get(req.url ?? req.href)?.clone();}
- }),keys:async()=>["daymark-pwa:/daymark/:v3","daymark-pwa:/daymark/:v2","other"],delete:async name=>{state.deleted.push(name);}};
+ }),keys:async()=>["daymark-pwa:/daymark/:v4","daymark-pwa:/daymark/:v3","other"],delete:async name=>{state.deleted.push(name);}};
  const self={registration:{scope:root},clients:{claim:async()=>{state.claimed=true;}},skipWaiting:async()=>{state.skippedWaiting=true;},addEventListener:(name,cb)=>events.set(name,cb)};
  vm.runInNewContext(input.worker,{self,caches,URL,Request,fetch});
  async function fire(type,options={}){
@@ -162,13 +178,13 @@ check("service worker installs atomically and restores a query deep link without
  assert.ok(w.state.skippedWaiting);
  await w.fire("activate");
  assert.ok(w.state.claimed);
- assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v2"]);
+ assert.deepEqual(w.state.deleted,["daymark-pwa:/daymark/:v3"]);
  w.state.offline=true;
  const before=w.state.fetches;
  assert.equal(await (await w.get("?tab=days&day=harbor-and-dumbo")).text(),input.index);
  assert.equal(await (await w.get("icon-192.png","no-cors")).text(),"icon192");
  for(const name of ["daymark.css","trip-nyc.js","model.js","app.js"]){
-  assert.equal(await (await w.get("assets/"+name+"?v=3","same-origin")).text(),read("assets/"+name));
+  assert.equal(await (await w.get("assets/"+name+"?v=4","same-origin")).text(),read("assets/"+name));
  }
  assert.equal(w.state.fetches,before);
  assert.equal(await w.get("/other/"),undefined);
