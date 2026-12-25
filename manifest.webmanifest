@@ -2,12 +2,17 @@
   "id": "./",
   "name": "Daymark itinerary",
   "short_name": "Daymark",
-  "description": "Your next stop, address, and fallback at a glance.",
+  "description": "A day-by-day itinerary with offline stop guides and indoor routes.",
   "start_url": "./?tab=today",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f1724",
   "theme_color": "#0f1724",
+  "shortcuts": [
+    {"name": "Today", "url": "./?tab=today"},
+    {"name": "Trip days", "url": "./?tab=days"},
+    {"name": "Trip checklist", "url": "./?tab=plan"}
+  ],
   "icons": [
     {
       "src": "./icon-192.png",

@@ -1,7 +1,10 @@
-const files=["./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
+const files=[
+  "./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png",
+  "./assets/daymark.css?v=3","./assets/trip-nyc.js?v=3","./assets/model.js?v=3","./assets/app.js?v=3"
+];
 const scope=new URL(self.registration.scope);
 const cachePrefix="daymark-pwa:"+scope.pathname+":";
-const cacheName=cachePrefix+"v2";
+const cacheName=cachePrefix+"v3";
 const shell=new URL("index.html",scope);
 const assetUrls=new Set(files.map(file=>new URL(file,scope).href));
 
